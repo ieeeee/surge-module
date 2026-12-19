@@ -1,9 +1,9 @@
 #!name=Sony BRAVIA
-#!desc=浏览器打开 http://sony-bravia.surge/ 连接局域网电视。须同时安装同目录的 sony-bravia.js 并启用脚本。
-#!version=1.0.0
+#!desc=浏览器打开 http://sony-bravia.surge/ 连接局域网电视。请启用脚本，Surge 会从 GitHub 下载遥控器。
+#!version=1.0.1
 
 [Script]
-Sony BRAVIA Web = type=http-request, pattern=^http://sony-bravia\.surge(?::80)?/, requires-body=true, max-size=8192, timeout=12, engine=jsc, script-path=sony-bravia.js
+Sony BRAVIA Web = type=http-request, pattern=^http://sony-bravia\.surge(?::80)?/, requires-body=true, max-size=8192, timeout=12, engine=jsc, script-path=https://raw.githubusercontent.com/ieeeee/surge-module/main/sony-bravia.js
 
 [Rule]
 DOMAIN,sony-bravia.surge,REJECT

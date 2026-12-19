@@ -1,6 +1,20 @@
-# Sony BRAVIA 遥控器 · Surge 本地模块
+# Sony BRAVIA 遥控器 · Surge 模块
 
 在使用 Surge 代理的浏览器里打开 [http://sony-bravia.surge/](http://sony-bravia.surge/)。浏览器通过 Surge 的 HTTP 请求脚本获取网页，Surge 直接访问电视。无需独立 Web 服务器、外部域名解析、证书或 MITM。
+
+## 在手机上安装
+
+1. 在 Surge 的模块管理页面选择通过 URL 安装，粘贴下方模块地址。
+2. 启用「Sony BRAVIA」模块和脚本功能，等待 Surge 下载 [sony-bravia.js](https://raw.githubusercontent.com/ieeeee/surge-module/main/sony-bravia.js)。
+3. 让手机连接电视所在的局域网，在 Safari 打开 [http://sony-bravia.surge/](http://sony-bravia.surge/)。
+
+```text
+https://raw.githubusercontent.com/ieeeee/surge-module/main/Sony-Bravia.sgmodule
+```
+
+远程安装要求手机能匿名下载模块和脚本。若仓库为私有或链接返回 404，可在已登录 GitHub 的设备上下载仓库，将模块内的 `script-path` 改为 `sony-bravia.js`，再把模块和 JS 一起放到 Surge 当前配置文件所在目录，启用本地模块。请勿在模块 URL 中写入 GitHub 访问令牌。
+
+建议使用 Surge iOS 5.9 或 Surge Mac 5.5 及以上版本，以支持关闭自动跳转和 Cookie 处理。已在 Surge Mac 6.13.0 上验证页面服务。
 
 ## 连接电视
 
@@ -9,9 +23,7 @@
 3. 打开控制页，填写电视 IP 和 PSK，点「连接电视」。只填 IP，无需协议、端口或路径。没有电视时可选择「体验演示模式」，所有操作均在页面内模拟。
 4. 点击刷新可重新读取电视状态和当前列表。实体遥控器改变电视状态后也可手动刷新。键盘方向键、回车和 Esc 可用于导航、确认和返回，焦点在输入框时保留原有输入行为。
 
-## 在其他设备安装
-
-将 `Sony-Bravia.sgmodule` 和 `sony-bravia.js` 一起放在当前 Surge 配置文件所在的目录，然后启用「Sony BRAVIA」本地模块和 Surge 的脚本功能。更新脚本后重新载入配置。两份文件缺一不可，网页已经打包进 JS。建议使用 Surge Mac 5.5 或 Surge iOS 5.9 及以上版本，以支持关闭自动跳转和 Cookie 处理。已在 Surge Mac 6.13.0 上验证页面服务。
+## 域名与规则
 
 模块只为 `sony-bravia.surge` 注册 HTTP 脚本，并为同一域名添加 REJECT 兜底规则。脚本先于规则匹配返回页面和 API 响应，脚本关闭时可阻止常规规则将请求转发到外部。请使用 HTTP 地址，确认浏览器流量确实由 Surge 接管。停用时在模块列表关闭「Sony BRAVIA」即可。
 
