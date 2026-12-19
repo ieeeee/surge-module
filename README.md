@@ -1,0 +1,45 @@
+# Sony BRAVIA 遥控器 · Surge 本地模块
+
+在使用 Surge 代理的浏览器里打开 [http://sony-bravia.surge/](http://sony-bravia.surge/)。浏览器通过 Surge 的 HTTP 请求脚本获取网页，Surge 直接访问电视。无需独立 Web 服务器、外部域名解析、证书或 MITM。
+
+## 连接电视
+
+1. 让运行 Surge 的设备和电视接入同一可信局域网。首次连接先打开电视，在网络设置中查看电视的 IPv4 地址。
+2. 在电视的「设置 → 网络和互联网 → 本地网络设置 → IP 控制」中，选择支持预共享密钥的认证方式，设置预共享密钥（PSK）。在「远程设备设置」中启用远程控制。菜单随型号、地区和固件变化，详见 [Sony 官方设置指南](https://pro-bravia.sony.net/zhs/remote-display-control/rest-api/guide/)。
+3. 打开控制页，填写电视 IP 和 PSK，点「连接电视」。只填 IP，无需协议、端口或路径。没有电视时可选择「体验演示模式」，所有操作均在页面内模拟。
+4. 点击刷新可重新读取电视状态和当前列表。实体遥控器改变电视状态后也可手动刷新。键盘方向键、回车和 Esc 可用于导航、确认和返回，焦点在输入框时保留原有输入行为。
+
+## 在其他设备安装
+
+将 `Sony-Bravia.sgmodule` 和 `sony-bravia.js` 一起放在当前 Surge 配置文件所在的目录，然后启用「Sony BRAVIA」本地模块和 Surge 的脚本功能。更新脚本后重新载入配置。两份文件缺一不可，网页已经打包进 JS。建议使用 Surge Mac 5.5 或 Surge iOS 5.9 及以上版本，以支持关闭自动跳转和 Cookie 处理。已在 Surge Mac 6.13.0 上验证页面服务。
+
+模块只为 `sony-bravia.surge` 注册 HTTP 脚本，并为同一域名添加 REJECT 兜底规则。脚本先于规则匹配返回页面和 API 响应，脚本关闭时可阻止常规规则将请求转发到外部。请使用 HTTP 地址，确认浏览器流量确实由 Surge 接管。停用时在模块列表关闭「Sony BRAVIA」即可。
+
+## 功能与兼容性
+
+| 功能 | Sony 接口 |
+| --- | --- |
+| 电源状态、开机、待机 | system · getPowerStatus / setPowerStatus |
+| 型号、遥控按键 | system · getInterfaceInformation / getRemoteControllerInfo |
+| 扬声器音量和静音 | audio · getVolumeInformation / setAudioVolume / setAudioMute |
+| 当前画面和输入源 | avContent · getPlayingContentInfo / getCurrentExternalInputsStatus / setPlayContent |
+| 应用列表和启动 | appControl · getApplicationList / setActiveApp |
+| 方向、确认、主页、返回、菜单、媒体按键 | IRCC-IP · X_SendIRCC |
+
+[REST API 参考](https://pro-bravia.sony.net/zhs/remote-display-control/rest-api/reference/)中的调用使用 1.0 版。输入源和应用直接使用设备返回的 URI。[IRCC-IP](https://pro-bravia.sony.net/zhs/remote-display-control/ircc-ip/) 按键使用电视报告的遥控码。各机型支持范围不同，未返回的按键会变灰。应用或输入源加载失败时，可单独点击对应标签重试。
+
+- 若电视在待机时仍提供 HTTP 服务，可以直接开机。若已进入深度待机，先用实体遥控器唤醒，再重新连接。模块未实现 Wake-on-LAN。
+- 若状态可读取但控制失败，请检查 PSK 和认证方式。部分只读接口允许匿名读取。连接时会尝试读取当前画面以识别认证失败。
+- 如果使用外接音响，扬声器音量接口可能不可用。电视连接失败时，请检查访客网络隔离、局域网访问权限和 IP 是否变化。
+
+## 隐私
+
+- 电视端使用 HTTP 80 端口，PSK 随请求明文传输。仅在可信网络使用，避免抓包或将代理暴露给不可信设备。
+- 仅接受 10.0.0.0/8、172.16.0.0/12 或 192.168.0.0/16 范围内的 IPv4 地址。脚本只调用预设的 Sony 操作，使用 DIRECT，禁用自动重定向。
+- 模块不保存 PSK。勾选保存后，浏览器会把 IP 和 PSK 明文写入此站点的 localStorage。断开连接后取消勾选可删除已保存的值。共用设备上请勿保存。
+
+## 开发
+
+项目根目录运行 `node build.mjs` 重新生成 `sony-bravia.js`，再运行 `node --test` 检查接口映射、请求校验、错误处理和页面内容安全策略。构建与单元测试只使用 Node.js 内置模块。修改网页样式或脚本后需重新构建以更新内容安全策略中的哈希值。
+
+测试使用模拟电视响应，尚未在实体 BRAVIA 上验证。

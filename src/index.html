@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101014">
+<title>BRAVIA · 电视遥控器</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <div class="brand"><i data-icon="tv"></i>BRAVIA</div>
+  <span class="subtitle">电视遥控器</span>
+  <div class="spacer"></div>
+  <span id="badge" role="status">Surge 已就绪</span>
+  <button class="subtle" id="help" title="连接指南" aria-label="连接指南"><i data-icon="help"></i></button>
+</header>
+<main>
+  <section id="setup">
+    <div class="scene">
+      <div id="tv"><canvas width="1280" height="720" aria-label="落日映照湖面与群山"></canvas></div>
+    </div>
+    <form id="form" autocomplete="off">
+      <h1>连接电视</h1>
+      <p>请将电视和本机连接到同一局域网。</p>
+      <label for="ip">电视 IP 地址</label>
+      <div class="field"><i data-icon="network"></i><input id="ip" inputmode="decimal" placeholder="192.168.1.100" required maxlength="15" spellcheck="false"></div>
+      <label for="psk">预共享密钥 <small>PSK</small></label>
+      <div class="field"><i data-icon="lock"></i><input id="psk" type="password" autocomplete="off" placeholder="输入电视上设置的密钥" maxlength="128" required><button type="button" id="eye" aria-label="显示密钥"><i data-icon="eye"></i></button></div>
+      <label class="remember"><input type="checkbox" id="remember">在此浏览器明文保存连接信息</label>
+      <p class="error" role="alert" id="error" hidden></p>
+      <button class="primary" id="connect">连接电视 <i data-icon="arrow"></i></button>
+      <button class="text" id="demo" type="button"><i data-icon="play"></i> 体验演示模式</button>
+    </form>
+  </section>
+
+  <section id="dashboard" hidden>
+    <div class="bar">
+      <div><h1 id="model">Sony BRAVIA</h1><p id="address"></p></div>
+      <div class="spacer"></div>
+      <button id="refresh" title="刷新状态" aria-label="刷新状态"><i data-icon="refresh"></i></button>
+      <button id="leave">断开连接</button>
+    </div>
+    <div class="panels">
+      <section class="panel screen">
+        <div class="bar">
+          <div><small id="powerState">正在读取</small><h2 id="now">当前画面</h2></div>
+          <button id="power" aria-label="切换电源" disabled><i data-icon="power"></i></button>
+        </div>
+        <div class="mini"></div>
+        <div class="bar"><strong>扬声器</strong><output id="vol">—</output><span class="spacer"></span><button id="mute" disabled>静音</button></div>
+        <div class="bar volume">
+          <button id="less" aria-label="减小音量" disabled><i data-icon="minus"></i></button>
+          <input id="level" type="range" aria-label="扬声器音量" min="0" max="100" value="0" disabled>
+          <button id="more" aria-label="增大音量" disabled><i data-icon="plus"></i></button>
+        </div>
+      </section>
+      <section class="panel remote">
+        <div class="buttons">
+          <button data-key="Back" aria-label="返回"><i data-icon="back"></i>返回</button>
+          <button data-key="Home" aria-label="主页"><i data-icon="home"></i>主页</button>
+          <button data-key="Options" aria-label="菜单"><i data-icon="menu"></i>菜单</button>
+        </div>
+        <div class="pad">
+          <button data-key="Up" aria-label="上"><i data-icon="up"></i></button>
+          <button data-key="Left" aria-label="左"><i data-icon="left"></i></button>
+          <button data-key="Confirm" aria-label="确认">OK</button>
+          <button data-key="Right" aria-label="右"><i data-icon="right"></i></button>
+          <button data-key="Down" aria-label="下"><i data-icon="down"></i></button>
+        </div>
+        <div class="buttons media">
+          <button data-key="Prev" aria-label="上一项"><i data-icon="prev"></i></button>
+          <button data-key="Play" aria-label="播放"><i data-icon="play"></i></button>
+          <button data-key="Pause" aria-label="暂停"><i data-icon="pause"></i></button>
+          <button data-key="Next" aria-label="下一项"><i data-icon="next"></i></button>
+        </div>
+        <small id="keyInfo"></small>
+      </section>
+    </div>
+    <section class="panel library">
+      <div class="bar tabs">
+        <button id="inputs" aria-pressed="true">输入源</button>
+        <button id="apps" aria-pressed="false">应用</button>
+        <input id="search" type="search" placeholder="搜索应用" aria-label="搜索应用" hidden>
+      </div>
+      <div id="items"></div>
+    </section>
+  </section>
+</main>
+<footer><span>SONY BRAVIA</span><span>·</span>局域网控制</footer>
+<dialog id="guide">
+  <h2>连接指南</h2>
+  <ol>
+    <li>打开电视，在「设置 → 网络和互联网」中查看本机 IP 地址。</li>
+    <li>进入「本地网络设置 → IP 控制」，将认证方式设为支持预共享密钥，并设置密钥。</li>
+    <li>在远程设备设置中启用远程控制，再回到本页填写 IP 和密钥。菜单名称因机型而异。</li>
+  </ol>
+  <p>仅在可信网络使用。电视通过 HTTP 明文通信，深度待机时可能需要用实体遥控器开机。</p>
+  <button id="close" class="primary">知道了</button>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script>/*APP*/</script>
+</body>
+</html>

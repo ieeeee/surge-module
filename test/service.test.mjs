@@ -1,0 +1,103 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {Script} from 'node:vm';
+import {createHash} from 'node:crypto';
+
+const script = new Script(readFileSync(new URL('../sony-bravia.js',import.meta.url),'utf8'));
+const origin = 'http://sony-bravia.surge';
+const headers = {Host:'sony-bravia.surge',Origin:origin,'Content-Type':'application/json','X-Bravia':'1'};
+const device = {ip:'192.168.8.10',psk:'fake-secret'};
+function run(body, override={}, mock=()=>[null,{status:200},'{"result":[]}']){
+  const requests=[];
+  let response;
+  script.runInNewContext({
+    $request:{url:origin+'/api',method:'POST',headers,body:JSON.stringify({...device,...body}),...override},
+    $httpClient:{post(opt,cb){
+      requests.push(structuredClone(opt));
+      cb(...mock(opt));
+    }},
+    $done(reply){assert.equal(response,undefined);response=reply.response;}
+  });
+  assert.ok(response);
+  assert.ok(!response.body.includes(device.psk));
+  return {response,requests};
+}
+
+test('HTML is self-contained and CSP allows exactly the bundled script and styles',()=>{
+  const {response}=run({},{url:origin+'/',method:'GET'});
+  assert.equal(response.status,200);
+  for(const tag of ['style','script']){
+    const content=response.body.split('<'+tag+'>')[1].split('</'+tag+'>')[0];
+    const digest=createHash('sha256').update(content).digest('base64');
+    assert.ok(response.headers['Content-Security-Policy'].includes("'sha256-"+digest+"'"));
+  }
+});
+
+test('reject unauthorized requests before contacting another device',()=>{
+  for(const override of [{method:'GET'},{method:'OPTIONS'},{url:origin+'/other'},{body:'{'},...[
+    {Origin:'http://other.surge'},{Host:'other.surge'},{'X-Bravia':''},{'Content-Type':'text/plain'}
+  ].map(change=>({headers:{...headers,...change}}))]){
+    const {response,requests}=run({action:'model'},override);
+    assert.ok(response.status>=400);
+    assert.equal(requests.length,0);
+  }
+});
+
+test('only allow private IPv4, known operations, and validated parameters',()=>{
+  for(const invalid of [
+    ...['127.0.0.1','172.32.0.1','192.168.0.1:99','10.256.1.2','10.0.00.1','10.0.0.1@foo','1.1.1.1','::1'].map(ip=>({ip})),
+    {psk:'abc\r\nHeader: 1'},{psk:''},{action:'__proto__'},{action:'setPower',value:'false'},
+    {action:'setVolume',value:{toString:'bad'}},{action:'setVolume',value:-1},{action:'setVolume',value:101},
+    {action:'key',value:'<xml/>'},{action:'input',value:'https://example.com/'}
+  ]){
+    const {response,requests}=run({action:'model',...invalid});
+    assert.equal(response.status,400);
+    assert.equal(requests.length,0);
+  }
+});
+
+test('Sony 1.0 endpoints, authentication, RPC parameters and direct routing',()=>{
+  const input='extInput:hdmi?port=2',app='com.sony.dtv.example';
+  for(const [action,service,method,value,params] of [
+    ['power','system','getPowerStatus'],['model','system','getInterfaceInformation'],
+    ['keys','system','getRemoteControllerInfo'],['audio','audio','getVolumeInformation'],
+    ['current','avContent','getPlayingContentInfo'],['inputs','avContent','getCurrentExternalInputsStatus'],
+    ['apps','appControl','getApplicationList'],['input','avContent','setPlayContent',input,{uri:input}],
+    ['launch','appControl','setActiveApp',app,{uri:app}],['setVolume','audio','setAudioVolume',12,{target:'speaker',volume:'12'}],
+    ['setPower','system','setPowerStatus',false,{status:false}],['setMute','audio','setAudioMute',true,{status:true}]
+  ]){
+    const {requests,response}=run({action,value},{},()=>[null,{status:200},'{"result":[{"status":"active"}]}']);
+    assert.equal(response.status,200);
+    const [r]=requests;
+    assert.equal(r.url,'http://'+device.ip+'/sony/'+service);
+    assert.equal(r.headers['X-Auth-PSK'],device.psk);
+    assert.equal(r.policy,'DIRECT');
+    assert.equal(r['auto-redirect'],false);
+    assert.equal(r['auto-cookie'],false);
+    assert.deepEqual(JSON.parse(r.body),{method,params:params?[params]:[],id:1,version:'1.0'});
+  }
+});
+
+test('IRCC sends SOAP and retries lowercase endpoint only after HTTP 404',()=>{
+  const value='AAAAAQAAAAEAAABgAw==';
+  const {response,requests}=run({action:'key',value},{},opt=>opt.url.endsWith('IRCC')?
+    [null,{status:404},'']:[null,{status:200},'<u:X_SendIRCCResponse/>']);
+  assert.equal(response.status,200);
+  assert.deepEqual(requests.map(r=>r.url.split('/').pop()),['IRCC','ircc']);
+  assert.ok(requests[0].body.includes('<IRCCCode>'+value+'</IRCCCode>'));
+  assert.ok(requests[0].headers.SOAPACTION.includes('#X_SendIRCC'));
+});
+
+test('network, HTTP and Sony errors are mapped to safe messages',()=>{
+  for(const [reply,status] of [
+    [['timeout'],502],[[null,{status:302},''],502],[[null,{status:401},''],403],
+    [[null,{status:200},'{"error":[403,"Forbidden"]}'],403],
+    [[null,{status:200},'{"error":[15,"Unsupported Operation"]}'],502],
+    [[null,{status:200},'<html>'],502],[[null,{status:200},'{"result":[]}'],502]
+  ]){
+    const {response}=run({action:'power'},{},()=>reply);
+    assert.equal(response.status,status);
+    assert.ok(JSON.parse(response.body).error);
+  }
+});
