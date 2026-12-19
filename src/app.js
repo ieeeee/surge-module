@@ -1,6 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const paths = {
+  link:'M10 13a5 5 0 0 0 7 .1l3.5-3.5a5 5 0 0 0-7-7L11.6 5M14 11a5 5 0 0 0-7-.1l-3.5 3.5a5 5 0 0 0 7 7l2-2',
   tv:'M3 4h18q1 0 1 1v12q0 1-1 1H3q-1 0-1-1V5q0-1 1-1M8 21h8M6 14l4-4 3 3 5-5',
   help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3h.01',
   network:'M2 8q10-9 20 0M5 12q7-6.5 14 0M8.5 16q3.5-3 7 0M12 20h.01',
@@ -130,6 +131,7 @@ async function rpc(s,action,value) {
   finally{clearTimeout(id);}
   if(data.error)throw Object.assign(new Error(data.error),{status:response.status});
   if(!Array.isArray(data.result))throw new Error('未收到有效的电视响应');
+  if(action==='openUrl' || action==='launch')return {pending:!!data.pending};
   return data.result;
 }
 function simulate(s,action,value){
@@ -145,7 +147,9 @@ function simulate(s,action,value){
     case 'setPower':d.on=value;break;
     case 'setVolume':d.volume=value;break;
     case 'setMute':d.mute=value;break;
-    case 'input':case 'launch':d.current=s.list.find(x=>x.uri===value);break;
+    case 'openUrl':d.current={title:new URL(value).host};return {pending:false};
+    case 'launch':d.current=s.list.find(x=>x.uri===value);return {pending:false};
+    case 'input':d.current=s.list.find(x=>x.uri===value);break;
     case 'key':
       if(value==='Home')d.current={title:'电视主页'};
       notice('演示按键 · '+keyButtons.find(b=>b.dataset.key===value).getAttribute('aria-label'));
@@ -176,6 +180,9 @@ function paint(s){
   keyButtons.forEach(b=>b.disabled=!on || !s.keys.has(b.dataset.key));
   $('keyInfo').textContent=!on || s.keys.size?'':s.keyError || '正在读取遥控按键…';
   $('refresh').disabled=s.busy;
+  $('pushUrl').disabled=!on || s.busy;
+  $('webUrl').disabled=!on || s.sendingUrl===true;
+  if(!on)$('webStatus').textContent='';
   renderList(s);
 }
 function renderList(s){
@@ -266,8 +273,9 @@ async function control(s,action,value,title){
   s.busy=true;
   paint(s);
   try{
-    await rpc(s,action,value);
+    const reply=await rpc(s,action,value);
     if(s!==active)return;
+    if(reply.pending){notice('电视已接收请求，尚未确认启动（41402）');return;}
     if(action==='setPower'){
       notice(value?'已发送开机指令':'已发送待机指令');
       await new Promise(resolve=>setTimeout(resolve,1200));
@@ -314,6 +322,48 @@ $('apps').onclick=()=>loadList(active,'apps');
 $('inputs').onclick=()=>loadList(active,'inputs');
 $('search').oninput=()=>renderList(active);
 
+function webStatus(message,error=false){
+  $('webStatus').classList.toggle('error',error);
+  $('webStatus').textContent=message;
+}
+$('webUrl').oninput=()=>webStatus('');
+$('webForm').onsubmit=async event=>{
+  event.preventDefault();
+  const s=active;
+  if(!s || s.busy || s.power!=='active')return;
+  const raw=$('webUrl').value.trim();
+  let url;
+  try{url=new URL(raw);}catch(_){}
+  if(!url || !/^https?:\/\/[^/?#\s\\]/i.test(raw) || /[\\\x00-\x1f\x7f]/.test(raw) || url.username || url.password){
+    webStatus('请填写以 http:// 或 https:// 开头、不含账号密码的完整网址。',true);
+    return;
+  }
+  if(url.href.length>4096){
+    webStatus('网址过长，编码后的网址最多支持 4096 个字符。',true);
+    return;
+  }
+  s.busy=s.sendingUrl=true;
+  paint(s);
+  webStatus('正在发送到电视…');
+  try{
+    const {pending}=await rpc(s,'openUrl',url.href);
+    if(s!==active)return;
+    $('webUrl').value='';
+    if(s.demo){
+      s.current=s.sim.current;
+      webStatus('演示模式 · 已模拟打开 '+url.host);
+    }else{
+      webStatus(pending?'电视已接收请求，尚未确认启动（41402）。请查看电视画面。':
+        '已发送至电视 · '+url.host+'，请在电视上查看。');
+    }
+  }catch(error){
+    if(s===active)webStatus(error.message,true);
+  }finally{
+    s.busy=s.sendingUrl=false;
+    paint(s);
+  }
+};
+
 async function connect(demo){
   const ip=$('ip').value.trim(),psk=$('psk').value;
   const s=active={demo,ip:demo?'':ip,psk:demo?'':psk,tab:'inputs',keys:new Map(),listToken:0,queue:Promise.resolve(),
@@ -357,6 +407,8 @@ $('form').onsubmit=e=>{e.preventDefault();connect(false);};
 $('demo').onclick=()=>connect(true);
 $('leave').onclick=()=>{
   active=null;
+  $('webUrl').value='';
+  webStatus('');
   $('dashboard').hidden=$('toast').hidden=true;
   document.querySelector('.scene').append($('tv'));
   $('tv').classList.remove('standby');

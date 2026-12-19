@@ -23,6 +23,16 @@ https://raw.githubusercontent.com/ieeeee/surge-module/main/Sony-Bravia.sgmodule
 3. 打开控制页，填写电视 IP 和 PSK，点「连接电视」。只填 IP，无需协议、端口或路径。没有电视时可选择「体验演示模式」，所有操作均在页面内模拟。
 4. 点击刷新可重新读取电视状态和当前列表。实体遥控器改变电视状态后也可手动刷新。键盘方向键、回车和 Esc 可用于导航、确认和返回，焦点在输入框时保留原有输入行为。
 
+## 推送网址到电视
+
+连接已开机的电视后，在遥控页顶部粘贴完整的 HTTP 或 HTTPS 网址，点击「推送网址」。可用 `https://example.com/` 测试。首次升级到 1.1.0 时，请在 Surge 中更新模块和远程脚本，再刷新控制页。
+
+模块通过 `POST /sony/appControl` 调用 [Sony 的 setActiveApp 1.0](https://pro-bravia.sony.net/zhs/remote-display-control/rest-api/reference/)。它把完整网址编码后拼到 `localapp://webappruntime?url=` 后面，保留原链接的查询参数和片段。请直接粘贴原始网址，无需手动编码。模块不保存网址历史。
+
+电视需要支持 Web App Runtime 并能自行访问目标网站。手机上的登录状态和代理设置不会传给电视。推送视频链接时，播放能力取决于电视网页运行环境和网站要求。电视控制接口使用明文 HTTP，请避免发送带有敏感令牌的链接。
+
+电视返回 41400 表示上一个请求仍在处理中，41401 表示启动失败，可尝试关闭当前应用后重试。41402 表示已接收请求但无法确认启动结果，请查看电视屏幕。模块不会自动重复推送。
+
 ## 域名与规则
 
 模块只为 `sony-bravia.surge` 注册 HTTP 脚本，并为同一域名添加 REJECT 兜底规则。脚本先于规则匹配返回页面和 API 响应，脚本关闭时可阻止常规规则将请求转发到外部。请使用 HTTP 地址，确认浏览器流量确实由 Surge 接管。停用时在模块列表关闭「Sony BRAVIA」即可。
@@ -35,7 +45,7 @@ https://raw.githubusercontent.com/ieeeee/surge-module/main/Sony-Bravia.sgmodule
 | 型号、遥控按键 | system · getInterfaceInformation / getRemoteControllerInfo |
 | 扬声器音量和静音 | audio · getVolumeInformation / setAudioVolume / setAudioMute |
 | 当前画面和输入源 | avContent · getPlayingContentInfo / getCurrentExternalInputsStatus / setPlayContent |
-| 应用列表和启动 | appControl · getApplicationList / setActiveApp |
+| 应用列表、启动应用、推送网址 | appControl · getApplicationList / setActiveApp |
 | 方向、确认、主页、返回、菜单、媒体按键 | IRCC-IP · X_SendIRCC |
 
 [REST API 参考](https://pro-bravia.sony.net/zhs/remote-display-control/rest-api/reference/)中的调用使用 1.0 版。输入源和应用直接使用设备返回的 URI。[IRCC-IP](https://pro-bravia.sony.net/zhs/remote-display-control/ircc-ip/) 按键使用电视报告的遥控码。各机型支持范围不同，未返回的按键会变灰。应用或输入源加载失败时，可单独点击对应标签重试。

@@ -101,3 +101,40 @@ test('network, HTTP and Sony errors are mapped to safe messages',()=>{
     assert.ok(JSON.parse(response.body).error);
   }
 });
+
+test('push URLs through the TV web runtime, preserving all nested URL components',()=>{
+  for(const value of ['http://example.com/', 'https://example.org/视频?a=1&b=a%2Fb+c#片段',
+                      'http://192.168.1.2:8080/?url=https%3A%2F%2Fexample.com', 'https://[::1]:8080/']){
+    const {requests,response}=run({action:'openUrl',value});
+    assert.equal(response.status,200);
+    assert.equal(requests.length,1);
+    const [r]=requests;
+    assert.equal(r.url,'http://'+device.ip+'/sony/appControl');
+    assert.equal(r.headers['X-Auth-PSK'],device.psk);
+    const packet=JSON.parse(r.body);
+    assert.deepEqual(packet,{method:'setActiveApp',version:'1.0',id:1,
+      params:[{uri:'localapp://webappruntime?url='+encodeURIComponent(value)}]});
+    assert.equal(new URL(packet.params[0].uri).searchParams.get('url'),value);
+  }
+});
+
+test('invalid URLs never reach the TV',()=>{
+  for(const value of [null,123,'','http://','https:///x','file:///x','javascript:alert(1)','https://a:b@example.com',
+      'http://example.com:65536/','https://example.org/\r\nHeader','https://example.org/\ud800','https://a/'+'a'.repeat(4096)]){
+    const {response,requests}=run({action:'openUrl',value});
+    assert.equal(response.status,400);
+    assert.equal(requests.length,0);
+  }
+});
+
+test('report setActiveApp errors without repeating a launch request',()=>{
+  for(const [code,status] of [[41400,409],[41401,502],[41402,202],[15,502]]){
+    const {response,requests}=run({action:'openUrl',value:'https://example.org/'},{},
+      ()=>[null,{status:200},JSON.stringify({id:1,error:[code,'TV error']})]);
+    assert.equal(requests.length,1);
+    assert.equal(response.status,status);
+    const data=JSON.parse(response.body);
+    if(code===41402)assert.deepEqual(data,{result:[],pending:true});
+    else assert.ok(data.error.includes(String(code)));
+  }
+});

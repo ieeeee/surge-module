@@ -46,6 +46,7 @@
     setVolume: ['audio','setAudioVolume',{target:'speaker', volume:String(value)}],
     input: ['avContent','setPlayContent',{uri:value}],
     launch: ['appControl','setActiveApp',{uri:value}],
+    openUrl: ['appControl','setActiveApp',{}],
     key: ['IRCC']
   };
   if (typeof action !== 'string' || !Object.prototype.hasOwnProperty.call(operations,action))
@@ -57,6 +58,15 @@
       !/^[^\x00-\x1f\x7f]{1,2048}$/.test(value) || (action === 'input' && !/^extInputs?:/.test(value))))
     return fail(400,'无效的电视资源');
   const [service,method,params] = operations[action];
+  if (action === 'openUrl') {
+    // JSC has no browser URL parser. Accept HTTP(S) with a host and no user info.
+    const url = typeof value === 'string' && value.length <= 4096 &&
+      !/[\s\\\x00-\x1f\x7f]/.test(value) &&
+      /^https?:\/\/(?:\[[0-9a-f:.]+\]|[^\s/?#:@\[\]%]+)(?::(\d{1,5}))?(?:[/?#].*)?$/i.exec(value);
+    if (!url || Number(url[1]) > 65535) return fail(400,'请填写有效的 HTTP 或 HTTPS 网址');
+    try { params.uri = 'localapp://webappruntime?url=' + encodeURIComponent(value); }
+    catch (_) { return fail(400,'网址包含无效字符'); }
+  }
   const ircc = action === 'key';
   if (ircc && (typeof value !== 'string' || !/^[A-Za-z0-9+/]{18}==$/.test(value))) return fail(400,'遥控码无效');
   const authError = '认证失败，请检查电视的 IP 控制认证方式和预共享密钥';
@@ -91,6 +101,13 @@
       if (packet && Array.isArray(packet.error)) {
         const code = Number(packet.error[0]);
         if (code === 403 || /forbidden|authenticat|unauthorized/i.test(packet.error[1])) return fail(403,authError);
+        if (method === 'setActiveApp') {
+          if (code === 41400) return fail(409,'电视正在处理上一次请求，请稍后再试（41400）');
+          if (code === 41401) return fail(502,'启动失败，请关闭电视上正在运行的应用后重试（41401）');
+          if (code === 41402) return respond(202,{result:[],pending:true});
+          if (action === 'openUrl' && [3,12,14,15].includes(code))
+            return fail(502,'电视未接受网址，请检查链接及机型是否支持 Web App Runtime（' + code + '）');
+        }
         if (code === 12 || code === 15 || code === 14) return fail(502,'电视不支持此操作（' + code + '）');
         return fail(502,'电视拒绝操作，错误码 ' + code);
       }

@@ -41,6 +41,16 @@
       <button id="refresh" title="刷新状态" aria-label="刷新状态"><i data-icon="refresh"></i></button>
       <button id="leave">断开连接</button>
     </div>
+    <form id="webForm" autocomplete="off" novalidate>
+      <div class="bar">
+        <div class="field">
+          <i data-icon="link"></i>
+          <input id="webUrl" aria-label="要在电视上打开的网址" placeholder="https://example.com/" type="url" inputmode="url" enterkeyhint="send" autocapitalize="off" spellcheck="false">
+        </div>
+        <button id="pushUrl" class="primary" disabled>推送网址</button>
+      </div>
+      <p id="webStatus" role="status"></p>
+    </form>
     <div class="panels">
       <section class="panel screen">
         <div class="bar">
