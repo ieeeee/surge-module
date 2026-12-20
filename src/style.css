@@ -33,12 +33,37 @@ svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 #tv:before,#tv:after{content:"";position:absolute;top:100%;height:8%;width:12%;border-bottom:4px solid #0a090d;border-left:6px solid #0d0b0e;transform:skew(-36deg);left:12%}
 #tv:after{left:auto;right:12%;transform:scaleX(-1) skew(-36deg)}
 canvas{display:block;width:100%;height:auto;transition:opacity .3s}
-#form{padding:58px clamp(32px,5vw,64px) 40px}
+#deviceHome{padding:38px clamp(30px,4vw,52px) 26px;min-width:0}
 h1,h2,p{margin:0}
 h1{font-size:30px;line-height:1.35;letter-spacing:.02em;font-weight:600}
 h2{font-size:20px;letter-spacing:.02em;overflow-wrap:anywhere}
 p{color:var(--muted);font-size:14px;margin-top:8px}
-#form>p:first-of-type{margin-bottom:30px}
+#form input:not([type=checkbox]){font-size:16px}
+#deviceEditor,#switcher{width:min(92vw,450px);max-width:none;padding:24px;max-height:90vh}
+.devices:not(:empty){display:grid;gap:10px;margin-top:22px;max-height:45vh;overflow-y:auto}
+.deviceRow{display:flex;align-items:center;gap:2px;background:#ffffff06;border:1px solid var(--line);border-radius:16px;min-width:0}
+.deviceRow.current{background:#ffb18c0d;border-color:#ffb18c60}
+.deviceRow button{background:transparent;border:0;padding:0}
+.deviceRow .pickDevice{justify-content:flex-start;flex:1;gap:12px;padding:12px;text-align:left;min-height:70px}
+.deviceRow .pickDevice:disabled{opacity:1}
+.deviceRow .editDevice{color:var(--muted);width:44px;height:44px;margin-right:4px}
+.editDevice svg{width:18px;height:18px}
+.deviceRow .deviceIcon{height:40px;width:40px;border-radius:12px;background:#ffb18c16;color:var(--accent);flex:none}
+.deviceIcon.tone1{color:#a1caff;background:#a1caff16}
+.deviceIcon.tone2{color:#92decc;background:#92decc16}
+.deviceInfo{min-width:0;flex:1}
+.deviceInfo strong,.deviceInfo small,#model{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deviceInfo small{margin-top:2px;font-variant-numeric:tabular-nums}
+.deviceMark{font-size:12px;white-space:nowrap;color:var(--accent);flex:none}
+.deviceMark:empty{display:none}
+#removeDevice{color:#ffaaa0}
+#switchDevice{font:inherit;max-width:100%;padding:0;background:transparent;border:0;justify-content:flex-start;min-height:unset}
+#switchDevice i{color:var(--accent)}
+#switchDevice:disabled{opacity:1}
+#switchDevice:disabled i{display:none}
+#deviceHeading{min-width:0}
+#address{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#closeSwitcher,#closeDevice{flex:none}
 label{display:block;font-size:14px;font-weight:500;margin:20px 0 8px}
 small{font-size:12px;color:var(--muted);font-weight:400}
 .field,#search{border:1px solid #ffffff21;background:#111116;border-radius:12px;height:50px;padding:0 14px;gap:12px}
@@ -157,7 +182,15 @@ li{margin-top:12px}
   .scene{padding:32px 0 38px}
   #tv{width:min(64%,265px);transform:none;border-width:3px 3px 5px}
   .scene:after{top:83%}
-  #form{padding:26px 24px 18px}
+  #deviceHome{padding:22px 20px 14px}
+  #switcher,#deviceEditor{padding:20px}
+  .deviceRow .pickDevice{gap:10px;padding:10px;min-height:66px}
+  .deviceRow .deviceIcon{width:36px;height:36px}
+  .devices:not(:empty){margin-top:16px;max-height:42vh}
+  #deviceHome .primary{margin-top:16px}
+  #setup .scene{padding:23px 0 30px}
+  .scene #tv{width:min(56%,232px)}
+  #deviceHome .text{margin-top:6px}
   #webForm .field{gap:8px;padding:0 10px}
   .webActions button{font-size:14px;min-height:46px;padding:0 12px}
   #webDialog,#manager,#editor,#iconPicker{padding:18px}
@@ -167,7 +200,6 @@ li{margin-top:12px}
   #editor #deleteFavorite{padding:0}
   #favorites+.panels{margin-top:10px}
   h1{font-size:23px}
-  #form>p:first-of-type{margin-bottom:20px}
   label{margin-top:16px}
   .field{height:46px}
   .panel{padding:20px;border-radius:20px}

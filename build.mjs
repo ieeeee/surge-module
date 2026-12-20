@@ -5,6 +5,7 @@ const read = file => readFileSync('src/' + file, 'utf8').replaceAll('\r\n','\n')
 const hash = text => createHash('sha256').update(text).digest('base64');
 const css = read('style.css');
 const js = read('app.js')
+  .replace('/*DEVICES*/', () => read('devices.js'))
   .replace('/*FAVORITES*/', () => read('favorites.js'))
   .replace('/*ICONS*/', () => read('icons.js'));
 const html = read('index.html').replace('/*STYLE*/', () => css).replace('/*APP*/', () => js);

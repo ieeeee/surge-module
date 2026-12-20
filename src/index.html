@@ -20,24 +20,23 @@
     <div class="scene">
       <div id="tv"><canvas width="1280" height="720" aria-label="落日映照湖面与群山"></canvas></div>
     </div>
-    <form id="form" autocomplete="off">
-      <h1>连接电视</h1>
-      <p>请将电视和本机连接到同一局域网。</p>
-      <label for="ip">电视 IP 地址</label>
-      <div class="field"><i data-icon="network"></i><input id="ip" inputmode="decimal" placeholder="192.168.1.100" required maxlength="15" spellcheck="false"></div>
-      <label for="psk">预共享密钥 <small>PSK</small></label>
-      <div class="field"><i data-icon="lock"></i><input id="psk" type="password" autocomplete="off" placeholder="输入电视上设置的密钥" maxlength="128" required><button type="button" id="eye" aria-label="显示密钥"><i data-icon="eye"></i></button></div>
-      <label class="remember"><input type="checkbox" id="remember">在此浏览器明文保存连接信息</label>
-      <p class="error" role="alert" id="error" hidden></p>
-      <button class="primary" id="connect">连接电视 <i data-icon="arrow"></i></button>
+    <div id="deviceHome">
+      <h1 id="homeTitle">连接电视</h1>
+      <p id="homeHint">请将电视和本机连接到同一局域网。</p>
+      <div class="devices" id="homeList"></div>
+      <div id="firstDevice"></div>
+      <p class="error" id="homeError" role="alert" hidden></p>
+      <button id="addDevice" class="primary" hidden><i data-icon="plus"></i>添加电视</button>
       <button class="text" id="demo" type="button"><i data-icon="play"></i> 体验演示模式</button>
-    </form>
+    </div>
   </section>
 
   <section id="dashboard" hidden>
     <div class="bar">
-      <div><h1 id="model">Sony BRAVIA</h1><p id="address"></p></div>
-      <div class="spacer"></div>
+      <div id="deviceHeading">
+        <h1><button id="switchDevice" title="切换电视" aria-haspopup="dialog"><span id="model">Sony BRAVIA</span><i data-icon="down"></i></button></h1>
+        <p id="address"></p>
+      </div>
       <button id="refresh" title="刷新状态" aria-label="刷新状态"><i data-icon="refresh"></i></button>
       <button id="leave">断开连接</button>
     </div>
@@ -95,6 +94,29 @@
   </section>
 </main>
 <footer><span>SONY BRAVIA</span><span>·</span>局域网控制</footer>
+<dialog id="switcher" aria-labelledby="switchTitle">
+  <div class="bar"><h2 id="switchTitle">切换电视</h2><div class="spacer"></div><button class="subtle" id="closeSwitcher" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <div class="devices" id="switchList"></div>
+  <p class="error" id="switchError" role="alert" hidden></p>
+  <button id="addAnother" class="primary"><i data-icon="plus"></i>添加电视</button>
+</dialog>
+<dialog id="deviceEditor" aria-labelledby="deviceTitle">
+  <div class="bar"><h2 id="deviceTitle">添加电视</h2><div class="spacer"></div><button class="subtle" id="closeDevice" aria-label="取消"><i data-icon="close"></i></button></div>
+  <div id="deviceSlot">
+    <form id="form" autocomplete="off">
+      <label for="deviceName">电视名称 <small>选填</small></label>
+      <div class="field"><i data-icon="tv"></i><input id="deviceName" placeholder="例如，客厅电视" maxlength="32"></div>
+      <label for="ip">电视 IP 地址</label>
+      <div class="field"><i data-icon="network"></i><input id="ip" inputmode="decimal" placeholder="192.168.1.100" required maxlength="15" spellcheck="false"></div>
+      <label for="psk">预共享密钥 <small>PSK</small></label>
+      <div class="field"><i data-icon="lock"></i><input id="psk" type="password" autocomplete="off" placeholder="输入电视上设置的密钥" maxlength="128" required><button type="button" id="eye" aria-label="显示密钥"><i data-icon="eye"></i></button></div>
+      <label class="remember"><input type="checkbox" id="remember">在此浏览器明文保存，方便下次连接</label>
+      <p class="error" role="alert" id="error" hidden></p>
+      <button class="primary" id="connect">连接电视 <i data-icon="arrow"></i></button>
+      <button class="text" id="removeDevice" type="button" hidden>移除此电视</button>
+    </form>
+  </div>
+</dialog>
 <dialog id="guide">
   <h2>连接指南</h2>
   <ol>

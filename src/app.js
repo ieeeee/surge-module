@@ -1,6 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const paths = {
+  edit:'M4 16 17 3a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4',
   close:'M6 6l12 12M18 6 6 18',
   globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',
   send:'M21 3 3 10l8 3 3 8zM11 13 21 3',
@@ -82,8 +83,7 @@ function sunset() {
 sunset();
 
 const keyButtons = Array.from(document.querySelectorAll('[data-key]'));
-const storageKey='sony-bravia.connection.v1';
-let autofilledIP;
+/*DEVICES*/
 let active, toastTimer;
 function notice(message) {
   clearTimeout(toastTimer);
@@ -99,27 +99,8 @@ $('eye').onclick=()=>{
   $('eye').innerHTML=icon(visible?'hidden':'eye');
   $('eye').setAttribute('aria-label',visible?'隐藏密钥':'显示密钥');
 };
-try {
-  const saved=JSON.parse(localStorage.getItem(storageKey));
-  if(saved){
-    $('ip').value=autofilledIP=saved.ip;
-    $('psk').value=saved.psk;
-    $('remember').checked=true;
-  }
-} catch (_) {}
-$('ip').oninput=()=>{
-  if(autofilledIP && $('ip').value!==autofilledIP){
-    $('psk').value='';
-    autofilledIP=null;
-  }
-};
-function forget(){
-  try {localStorage.removeItem(storageKey);} catch (_) {notice('无法清除浏览器存储，请检查隐私设置');}
-}
-$('remember').onchange=()=>{if(!$('remember').checked)forget();};
-
 async function rpc(s,action,value) {
-  if(s!==active) throw new Error('连接已断开');
+  if(s!==active && !(s===pending && ['power','current'].includes(action))) throw new Error('连接已断开');
   if(s.demo) return simulate(s,action,value);
   const timer=new AbortController();
   const id=setTimeout(()=>timer.abort(),13500);
@@ -242,7 +223,7 @@ async function details(s){
   try{
     const [model]=await rpc(s,'model').catch(()=>[]);
     if(s!==active)return;
-    $('model').textContent=model?.modelName || 'Sony BRAVIA';
+    displayDevice(s,model?.modelName);
     if(s.power!=='active')return;
     const [[audio],[current]]=await Promise.all([rpc(s,'audio').catch(()=>[]),s.firstCurrent ?? rpc(s,'current').catch(()=>[])]);
     delete s.firstCurrent;
@@ -523,50 +504,198 @@ window.addEventListener('storage',event=>{
 });
 
 
-async function connect(demo){
-  const ip=$('ip').value.trim(),psk=$('psk').value;
-  const s=active={demo,ip:demo?'':ip,psk:demo?'':psk,tab:'inputs',keys:new Map(),listToken:0,queue:Promise.resolve(),
+let devices=[],pending=null,editingDevice=null;
+function showDeviceMessage(id,message=''){
+  $(id).textContent=message;
+  $(id).hidden=!message;
+}
+function readSavedDevices(){
+  try{
+    const saved=loadDevices();
+    devices=[...devices.filter(d=>!d.saved && !saved.some(item=>item.ip===d.ip)),...saved];
+    return true;
+  }catch(_){
+    showDeviceMessage('homeError','无法读取本地设备，可临时连接。请检查浏览器存储。');
+    return false;
+  }
+}
+function renderDevices(){
+  const empty=!devices.length;
+  $('homeTitle').textContent=empty?'连接电视':'我的电视';
+  $('homeHint').textContent=empty?'请将电视和本机连接到同一局域网。':'点选电视即可连接。';
+  $('addDevice').hidden=empty;
+  if(!$('deviceEditor').open)(empty?$('firstDevice'):$('deviceSlot')).append($('form'));
+  const target=active?$('switchList'):$('homeList');
+  $('homeList').replaceChildren();
+  $('switchList').replaceChildren();
+  for(const [index,device] of devices.entries()){
+    const current=active?.ip===device.ip;
+    const row=document.createElement('div');
+    row.className='deviceRow'+(current?' current':'');
+    const pick=document.createElement('button');
+    pick.className='pickDevice';
+    pick.disabled=current || !!pending;
+    const name=device.name || 'Sony BRAVIA';
+    pick.setAttribute('aria-label',(current?'当前电视 ':'连接 ')+name+' '+device.ip);
+    const symbol=document.createElement('i');
+    symbol.className='deviceIcon tone'+(Number(device.ip.split('.').pop())%3);
+    symbol.innerHTML=icon('tv');
+    const info=document.createElement('span');
+    info.className='deviceInfo';
+    const title=document.createElement('strong'),address=document.createElement('small');
+    title.textContent=name;
+    address.textContent=device.ip+(device.saved?'':' · 临时');
+    info.append(title,address);
+    const mark=document.createElement('span');
+    mark.className='deviceMark';
+    mark.textContent=pending?.ip===device.ip?'连接中…':current?'当前':!active && !index?'上次使用':'';
+    pick.append(symbol,info,mark);
+    pick.onclick=()=>startConnection(device,device);
+    const edit=document.createElement('button');
+    edit.className='editDevice';
+    edit.setAttribute('aria-label','编辑 '+name+' '+device.ip);
+    edit.innerHTML=icon('edit');
+    edit.disabled=!!pending;
+    edit.onclick=()=>openDevice(device);
+    row.append(pick,edit);
+    target.append(row);
+  }
+}
+function clearDeviceForm(){
+  editingDevice=null;
+  $('form').reset();
+  if($('psk').type==='text')$('eye').click();
+  $('removeDevice').hidden=true;
+  $('connect').innerHTML='连接电视 '+icon('arrow');
+  showDeviceMessage('error');
+}
+function openDevice(device){
+  clearDeviceForm();
+  editingDevice=device;
+  $('deviceSlot').append($('form'));
+  $('deviceTitle').textContent=device?'编辑电视':'添加电视';
+  if(device){
+    $('deviceName').value=device.name;
+    $('ip').value=device.ip;
+    $('psk').value=device.psk;
+    $('remember').checked=device.saved;
+    $('removeDevice').hidden=false;
+    $('connect').textContent='更新并连接';
+  }
+  $('deviceEditor').showModal();
+  $('deviceEditor').scrollTop=0;
+}
+$('ip').oninput=()=>{
+  if(editingDevice && $('ip').value!==editingDevice.ip && $('psk').value===editingDevice.psk)
+    $('psk').value='';
+};
+$('addDevice').onclick=$('addAnother').onclick=()=>openDevice(null);
+$('closeDevice').onclick=()=>$('deviceEditor').close();
+$('deviceEditor').onclose=()=>{
+  clearDeviceForm();
+  renderDevices();
+};
+$('switchDevice').onclick=()=>{
+  if(!active || active.demo)return;
+  showDeviceMessage('switchError');
+  renderDevices();
+  $('switcher').showModal();
+  $('switchList').scrollTop=0;
+};
+$('closeSwitcher').onclick=()=>$('switcher').close();
+$('removeDevice').onclick=()=>{
+  const device=editingDevice;
+  if(!device || !confirm('移除「'+(device.name || device.ip)+'」并清除它的连接信息？'))return;
+  const rest=devices.filter(d=>d.ip!==device.ip);
+  try{if(device.saved)writeDevices(rest,devices);}
+  catch(_){showDeviceMessage('error','移除失败，请检查浏览器存储。');return;}
+  devices=rest;
+  $('deviceEditor').close();
+  if(active?.ip===device.ip)disconnect();
+  else renderDevices();
+};
+function connectionLock(lock){
+  for(const id of ['ip','psk','deviceName','eye','remember','demo','addDevice','addAnother','connect','removeDevice','closeDevice','closeSwitcher'])
+    $(id).disabled=lock;
+  $('connect').textContent=lock?'连接中…':editingDevice?'更新并连接':'连接电视';
+  if(!lock && !editingDevice)$('connect').innerHTML='连接电视 '+icon('arrow');
+  if(devices.length)renderDevices();
+}
+for(const dialog of [$('deviceEditor'),$('switcher')]){
+  dialog.oncancel=event=>{if(pending)event.preventDefault();};
+}
+function displayDevice(s,model){
+  $('model').textContent=s.name || model || 'Sony BRAVIA';
+  $('address').textContent=s.demo?'模拟电视 · 离线体验':s.ip;
+  $('switchDevice').disabled=s.demo;
+  $('switchDevice').setAttribute('aria-label',s.demo?'模拟电视':'切换电视，当前为 '+$('model').textContent);
+}
+async function startConnection(device,previous=null,demo=false){
+  if(pending)return;
+  const errorId=$('deviceEditor').open || !devices.length?'error':active?'switchError':'homeError';
+  for(const id of ['homeError','switchError','error'])showDeviceMessage(id);
+  let next;
+  if(!demo){
+    try{next=mergeDevice(devices,previous,device);}
+    catch(error){showDeviceMessage(errorId,error.message);return;}
+  }
+  const s=pending={...device,demo,tab:'inputs',keys:new Map(),listToken:0,queue:Promise.resolve(),
     sim:{on:true,mute:false,volume:24,current:{title:'HDMI 1',uri:'extInput:hdmi?port=1'}}};
-  $('error').hidden=true;
-  for(const id of ['ip','psk','remember','connect','demo'])$(id).disabled=true;
-  $('connect').textContent='连接中…';
+  connectionLock(true);
   try{
     s.power=(await rpc(s,'power'))[0].status;
-    // Power status can be public. Probe a private read before saving credentials.
     if(!demo && s.power==='active'){
-      try {s.firstCurrent=await rpc(s,'current');}
+      try{s.firstCurrent=await rpc(s,'current');}
       catch(error){if(error.status===403)throw error;s.firstCurrent=[];}
     }
   }catch(error){
-    $('error').textContent=error.message;
-    $('error').hidden=false;
-    active=null;
+    showDeviceMessage(errorId,error.message);
     return;
   }finally{
-    for(const id of ['ip','psk','remember','connect','demo'])$(id).disabled=false;
-    $('connect').innerHTML='连接电视 '+icon('arrow');
+    pending=null;
+    connectionLock(false);
   }
-  if(!demo && $('remember').checked){
-    try{localStorage.setItem(storageKey,JSON.stringify({ip,psk}));autofilledIP=ip;}
-    catch(_){notice('浏览器不允许保存，连接信息仅本次有效');}
-  }else if(!demo){$('psk').value='';forget();}
-  if($('psk').type==='text')$('eye').click();
+  $('toast').hidden=true;
+  if(!demo){
+    if(device.saved || previous?.saved){
+      try{writeDevices(next,devices);}
+      catch(_){
+        if(previous?.saved && previous!==device){
+          showDeviceMessage(errorId,'无法更新已保存的电视，请刷新列表并检查浏览器存储。');
+          return;
+        }
+        if(!previous?.saved)device.saved=false;
+        notice('未能更新浏览器存储，本次仍可连接。');
+      }
+    }
+    devices=next;
+  }
+  // Publish the new session only after the TV has answered. Old callbacks
+  // check session identity before touching the page or sending further commands.
+  active=s;
+  $('deviceEditor').close();
+  $('switcher').close();
+  clearDeviceForm();
   $('badge').textContent=demo?'演示模式':'已连接';
   $('badge').classList.toggle('demo',demo);
-  $('address').textContent=demo?'模拟电视 · 离线体验':ip;
-  $('model').textContent='Sony BRAVIA';
+  displayDevice(s);
   $('leave').textContent=demo?'退出演示':'断开连接';
   $('setup').hidden=true;$('dashboard').hidden=false;
-  $('search').value='';
+  $('search').value=$('webUrl').value='';
   refreshFavorites();
   document.querySelector('.mini').append($('tv'));
   window.scrollTo(0,0);
   await details(s);
 }
-$('form').onsubmit=e=>{e.preventDefault();connect(false);};
-$('demo').onclick=()=>connect(true);
-$('leave').onclick=()=>{
+$('form').onsubmit=event=>{
+  event.preventDefault();
+  startConnection({ip:$('ip').value.trim(),psk:$('psk').value,name:$('deviceName').value.trim(),saved:$('remember').checked},editingDevice);
+};
+$('demo').onclick=()=>startConnection({ip:'',psk:'',name:''},null,true);
+function disconnect(){
   active=null;
+  $('switcher').close();
+  devices=devices.filter(d=>d.saved);
   $('webUrl').value='';
   $('webStatus').textContent=$('saveRecent').textContent='';
   $('dashboard').hidden=$('toast').hidden=true;
@@ -575,5 +704,11 @@ $('leave').onclick=()=>{
   $('setup').hidden=false;
   $('badge').textContent='Surge 已就绪';
   $('badge').classList.remove('demo');
+  clearDeviceForm();
+  readSavedDevices();
+  renderDevices();
   window.scrollTo(0,0);
-};
+}
+$('leave').onclick=disconnect;
+readSavedDevices();
+renderDevices();
