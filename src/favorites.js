@@ -10,6 +10,12 @@ function webAddress(input) {
 }
 
 const favoritesKey='sony-bravia.favorites.v1';
+function iconSource(value){
+  if(!value)return '';
+  if(typeof value==='string' && value.length<65536 && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(value))return value;
+  try{return webAddress(value).href;}
+  catch(_){throw new Error('请使用有效的 HTTP 或 HTTPS 图片链接。');}
+}
 function readFavorites(){
   let entries;
   try{entries=JSON.parse(localStorage.getItem(favoritesKey) ?? '[]');}
@@ -17,19 +23,21 @@ function readFavorites(){
   if(!Array.isArray(entries))throw new Error('收藏数据格式异常。');
   return entries.map(entry=>{
     const url=webAddress(entry?.url);
-    return {url:url.href,name:typeof entry.name==='string' && entry.name.trim() || url.host};
+    let image='';
+    try{image=iconSource(entry.image);}catch(_){ /* Keep the link usable with a default icon. */ }
+    return {url:url.href,name:typeof entry.name==='string' && entry.name.trim() || url.host,image};
   });
 }
 
-function updateFavorites(action,original,raw,name){
+function updateFavorites(action,original,raw,name,image=original?.image){
   const list=readFavorites();
   const index=original?list.findIndex(item=>item.url===original.url):-1;
-  if(original && (index<0 || list[index].name!==original.name))
+  if(original && (index<0 || list[index].name!==original.name || list[index].image!==(original.image || '')))
     throw new Error('这条收藏已在其他页面更改，请关闭后重新打开。');
   if(action==='save'){
     const url=webAddress(raw);
     if(list.some((item,i)=>i!==index && item.url===url.href))throw new Error('该网址已收藏，可在「管理」中编辑。');
-    const entry={url:url.href,name:name.trim() || url.host};
+    const entry={url:url.href,name:name.trim() || url.host,image:iconSource(image)};
     if(original)list[index]=entry;
     else list.unshift(entry);
   }else if(action==='first' && original){

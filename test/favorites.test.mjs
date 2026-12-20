@@ -60,3 +60,35 @@ test('invalid URLs, corrupted or unavailable storage do not overwrite existing d
   assert.throws(()=>update('save',null,'https://example.org','x'),/无法保存/);
   assert.equal(read().length,0);
 });
+
+test('upgrade favorites without losing order or requiring an image',()=>{
+  const old=[{url:'https://example.org/',name:'旧收藏'},{url:'https://example.net/',name:'第二个'}];
+  const store=new Map();
+  const {key,read,update}=openLibrary(store);
+  store.set(key,JSON.stringify(old));
+  const [first,second]=read();
+  assert.equal(first.image,'');
+  const image='https://i.imgur.com/hWGrRVV.png';
+  update('save',first,first.url,first.name,image);
+  assert.equal(openLibrary(store).read()[0].image,image);
+  assert.throws(()=>update('delete',first),/已在其他页面更改/);
+  update('first',second);
+  assert.equal(read()[1].image,image);
+  update('save',read()[1],first.url,first.name,'');
+  assert.equal(read()[1].image,'');
+});
+
+test('allow image links and local PNG thumbnails and ignore broken stored images',()=>{
+  const store=new Map();
+  const {key,read,update}=openLibrary(store);
+  const local='data:image/png;base64,AA==';
+  const [entry]=update('save',null,'https://example.org','收藏',local);
+  assert.equal(read()[0].image,local);
+  for(const image of ['javascript:alert(1)','data:text/html,hello','file:///icon.png','https://user:pass@host/','data:image/png;base64,'+'A'.repeat(65536)]){
+    assert.throws(()=>update('save',entry,entry.url,entry.name,image),/图片链接/);
+    assert.equal(read()[0].image,local);
+  }
+  store.set(key,JSON.stringify([{...entry,image:'javascript:bad'}]));
+  assert.equal(read()[0].image,'');
+  assert.equal(read()[0].url,entry.url);
+});

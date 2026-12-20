@@ -53,7 +53,7 @@
     </form>
     <section id="favorites" class="bar" aria-label="网址收藏">
       <button id="addFavorite"><i data-icon="star"></i><span>收藏网址</span></button>
-      <div id="shortcuts" aria-label="点击收藏推送到电视"></div>
+      <div id="shortcuts" aria-label="点图标推送到电视"></div>
       <button id="manageFavorites" hidden>管理</button>
     </section>
     <div class="panels">
@@ -127,6 +127,7 @@
 <dialog id="editor" aria-labelledby="editorTitle">
   <form id="favoriteForm" autocomplete="off" novalidate>
     <h2 id="editorTitle">收藏网址</h2>
+    <button id="chooseIcon" type="button"><span id="iconPreview"></span>选择图标<i data-icon="right"></i></button>
     <label for="favoriteName">名称</label>
     <div class="field"><input id="favoriteName" placeholder="留空使用域名" maxlength="80"></div>
     <label for="favoriteUrl">网址</label>
@@ -140,6 +141,33 @@
       <button class="primary" id="saveFavorite">保存</button>
     </div>
   </form>
+</dialog>
+<dialog id="iconPicker" aria-labelledby="pickerTitle">
+  <div class="bar">
+    <h2 id="pickerTitle">选择图标</h2>
+    <div class="spacer"></div>
+    <button id="cancelIcon">取消</button>
+  </div>
+  <div class="bar iconModes">
+    <button id="catalogMode" aria-pressed="true">图标集</button>
+    <button id="customMode" aria-pressed="false">自定义</button>
+  </div>
+  <section id="catalogPanel">
+    <div class="field"><input id="iconSearch" type="search" placeholder="搜索图标，如 YouTube" aria-label="搜索图标"></div>
+    <p id="catalogStatus" role="status"></p>
+    <div id="iconGrid"></div>
+  </section>
+  <section id="customPanel" hidden>
+    <form id="iconForm" autocomplete="off" novalidate>
+      <label for="imageUrl">图片链接</label>
+      <div class="field"><input id="imageUrl" type="url" placeholder="https://example.com/icon.png" autocapitalize="off" spellcheck="false"></div>
+      <button id="useImage" class="primary">使用图片链接</button>
+    </form>
+    <button id="localImage">从设备选择图片</button>
+    <input type="file" id="imageFile" accept="image/*" hidden>
+    <p class="error" id="imageError" role="alert"></p>
+  </section>
+  <button class="text" id="resetIcon">恢复默认图标</button>
 </dialog>
 <div id="toast" role="status" hidden></div>
 <script>/*APP*/</script>

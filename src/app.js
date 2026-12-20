@@ -372,30 +372,35 @@ async function pushWebUrl(raw,fromFavorite=false){
 }
 
 /*FAVORITES*/
+/*ICONS*/
 let favorites=[],editing=null;
 function syncFavoriteButtons(){
   const unavailable=!active || active.power!=='active' || active.busy;
   document.querySelectorAll('.savedPush,#shortcuts button').forEach(b=>b.disabled=unavailable);
-  $('addFavorite').disabled=!!active?.sendingUrl;
-  $('addFavorite').querySelector('span').textContent=active?.lastUrl && !favorites.some(f=>f.url===active.lastUrl)
-    ?'收藏刚推送的网址':favorites.length?'收藏':'收藏网址';
+  const add=$('addFavorite');
+  const recent=!!active?.lastUrl && !favorites.some(f=>f.url===active.lastUrl);
+  add.disabled=!!active?.sendingUrl;
+  add.classList.toggle('compact',favorites.length>0);
+  add.classList.toggle('recent',recent);
+  add.title=recent?'收藏刚推送的网址':'收藏网址';
+  add.setAttribute('aria-label',add.title);
+  add.querySelector('span').textContent=add.title;
 }
 function favoriteButton(item,full){
   const button=document.createElement('button');
-  button.innerHTML=icon('send');
+  button.append(roundIcon(item.image,item.url));
   button.setAttribute('aria-label','推送 '+item.name);
-  button.title=item.name+' · '+new URL(item.url).host;
-  const text=document.createElement('span');
   if(full){
     button.className='savedPush';
+    const text=document.createElement('span');
     const name=document.createElement('span'),host=document.createElement('small');
     name.className='savedName';
     name.textContent=item.name;
     host.className='savedHost';
     host.textContent=new URL(item.url).host;
     text.append(name,host);
-  }else text.textContent=item.name;
-  button.append(text);
+    button.append(text);
+  }
   button.onclick=()=>{
     if($('manager').open)$('manager').close();
     pushWebUrl(item.url,true);
@@ -450,6 +455,7 @@ function openEditor(item,raw=''){
   $('editorTitle').textContent=item?'编辑收藏':'收藏网址';
   $('favoriteName').value=item?.name || '';
   $('favoriteUrl').value=item?.url || raw;
+  previewIcon(item?.image || '');
   $('favoriteError').textContent='';
   $('deleteFavorite').hidden=!item;
   $('editor').showModal();
@@ -478,11 +484,13 @@ $('closeManager').onclick=()=>$('manager').close();
 $('cancelFavorite').onclick=()=>$('editor').close();
 $('editor').onclose=()=>{
   editing=null;
+  selectedImage='';
+  $('iconPreview').replaceChildren();
   $('favoriteForm').reset();
 };
 function applyEdit(action){
   try{
-    favorites=updateFavorites(action,editing,$('favoriteUrl').value,$('favoriteName').value);
+    favorites=updateFavorites(action,editing,$('favoriteUrl').value,$('favoriteName').value,selectedImage);
   }catch(error){$('favoriteError').textContent=error.message;return;}
   active.lastUrl='';
   $('editor').close();

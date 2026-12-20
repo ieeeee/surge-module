@@ -4,7 +4,7 @@
   const page = /*HTML*/'';
   const headers = {
     'Cache-Control': 'no-store',
-    'Content-Security-Policy': "default-src 'none'; script-src 'sha256-JS_HASH'; style-src 'sha256-CSS_HASH'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    'Content-Security-Policy': "default-src 'none'; script-src 'sha256-JS_HASH'; style-src 'sha256-CSS_HASH'; connect-src 'self' https://raw.githubusercontent.com/ieeeee/quan/main/Icons/surge_icons.json; img-src https: http: data: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'same-origin',
     'X-Content-Type-Options': 'nosniff'
