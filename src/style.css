@@ -63,26 +63,28 @@ li{margin-top:12px}
 .bar,.buttons{gap:12px}
 .bar>div:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
 .bar p{margin:2px 0 0}
-#webForm{margin-top:20px}
+#webForm .field{margin-top:18px}
 #webUrl{font-size:16px}
-#pushUrl{margin:0;width:auto;padding:0 22px;white-space:nowrap}
+.webActions{margin-top:18px}
+.webActions button{min-height:48px;white-space:nowrap}
+#pushUrl{margin:0;flex:1}
 #webStatus:empty{display:none}
-#webStatus{overflow-wrap:anywhere}
-#favorites{margin-top:10px;gap:8px;font-size:14px}
+#webStatus,#saveRecent{overflow-wrap:anywhere}
+#saveRecent{max-width:100%;color:var(--accent)}
+#favorites{margin-top:18px;gap:6px;font-size:14px}
 #favorites button{flex:none;white-space:nowrap;padding:0 12px}
-#addFavorite,#manageFavorites{color:var(--accent);background:transparent;border:0}
-#favorites #addFavorite{padding-left:2px}
-#favorites #manageFavorites{padding-right:2px}
-#favorites svg,#favoriteList svg{width:17px;height:17px;color:var(--accent)}
+#favorites #openWeb{padding:0;gap:12px;background:none;border:none;color:#cecad2}
+#openWeb i{height:44px;width:44px;border-radius:50%;background:#ffb18c16;border:1px solid #ffb18c40;color:var(--accent)}
+#openWeb:hover:enabled i{background:#ffb18c2b}
+#openWeb.compact span{display:none}
+#openWeb svg{width:23px;height:23px;stroke-width:2}
+#favorites #manageFavorites{color:var(--accent);background:transparent;border:0;padding-right:2px}
+#favoriteList svg{width:17px;height:17px;color:var(--accent)}
 #shortcuts{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;flex:1;padding:4px;min-width:0;scroll-snap-type:x proximity}
 #shortcuts::-webkit-scrollbar{display:none}
 #favorites #shortcuts button,#iconGrid button{padding:0;width:44px;height:44px;border-radius:50%;border:none;scroll-snap-align:start}
-#favorites #addFavorite.compact{width:40px;height:44px;padding:0}
-#addFavorite.compact span{display:none}
-#favorites #addFavorite svg{width:21px;height:21px}
-#favorites #addFavorite.recent svg{fill:var(--accent)}
 .savedName,.savedHost{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-#manager,#editor,#iconPicker{padding:24px;width:min(92vw,460px);max-width:none;max-height:85vh}
+#webDialog,#manager,#editor,#iconPicker{padding:24px;width:min(92vw,460px);max-width:none;max-height:85vh}
 #manager .field,#favoriteForm .bar{margin-top:18px}
 #manager input,#editor input,#iconPicker input{font-size:16px}
 #favoriteList{max-height:50vh;overflow:auto;margin-top:12px}
@@ -156,11 +158,10 @@ li{margin-top:12px}
   #tv{width:min(64%,265px);transform:none;border-width:3px 3px 5px}
   .scene:after{top:83%}
   #form{padding:26px 24px 18px}
-  #webForm{margin-top:16px}
   #webForm .field{gap:8px;padding:0 10px}
-  #pushUrl{min-height:46px;padding:0 14px;font-size:14px}
-  #manager,#editor,#iconPicker{padding:18px}
-  #favorites{gap:4px;margin-top:6px}
+  .webActions button{font-size:14px;min-height:46px;padding:0 12px}
+  #webDialog,#manager,#editor,#iconPicker{padding:18px}
+  #favorites{gap:6px;margin-top:12px}
   #favorites button{padding:0 8px}
   #editor button,#manager .bar button{font-size:14px;padding:0 10px}
   #editor #deleteFavorite{padding:0}

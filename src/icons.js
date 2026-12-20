@@ -7,7 +7,7 @@ function roundIcon(source,seed,onError){
   // The local symbol is also the placeholder for missing and offline images.
   let hash=2166136261;
   for(const c of seed)hash=Math.imul(hash^c.codePointAt(0),16777619)>>>0;
-  const shapes=['tv','star','play','home','send','network','app','link','port'];
+  const shapes=['tv','globe','play','home','send','network','app','link','port'];
   const path=paths[shapes[hash%shapes.length]];
   const hue=(hash>>>8)%360;
   node.innerHTML='<svg viewBox="0 0 44 44" stroke="#fff"><circle cx="22" cy="22" r="22" fill="hsl('+hue+',44%,39%)" stroke="none"/><path transform="translate(10 10)" d="'+path+'"/></svg>';

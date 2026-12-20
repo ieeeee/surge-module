@@ -41,18 +41,10 @@
       <button id="refresh" title="刷新状态" aria-label="刷新状态"><i data-icon="refresh"></i></button>
       <button id="leave">断开连接</button>
     </div>
-    <form id="webForm" autocomplete="off" novalidate>
-      <div class="bar">
-        <div class="field">
-          <i data-icon="link"></i>
-          <input id="webUrl" aria-label="要在电视上打开的网址" placeholder="https://example.com/" type="url" inputmode="url" enterkeyhint="send" autocapitalize="off" spellcheck="false">
-        </div>
-        <button id="pushUrl" class="primary" disabled>推送网址</button>
-      </div>
-      <p id="webStatus" role="status"></p>
-    </form>
-    <section id="favorites" class="bar" aria-label="网址收藏">
-      <button id="addFavorite"><i data-icon="star"></i><span>收藏网址</span></button>
+    <section id="favorites" class="bar" aria-label="网址快捷栏">
+      <button id="openWeb" aria-label="添加网址" title="推送或收藏网址" aria-haspopup="dialog">
+        <i data-icon="plus"></i><span>推送或收藏网址</span>
+      </button>
       <div id="shortcuts" aria-label="点图标推送到电视"></div>
       <button id="manageFavorites" hidden>管理</button>
     </section>
@@ -112,6 +104,25 @@
   </ol>
   <p>仅在可信网络使用。电视通过 HTTP 明文通信，深度待机时可能需要用实体遥控器开机。</p>
   <button id="close" class="primary">知道了</button>
+</dialog>
+<dialog id="webDialog" aria-labelledby="webTitle">
+  <form id="webForm" autocomplete="off" novalidate>
+    <div class="bar">
+      <h2 id="webTitle">添加网址</h2>
+      <div class="spacer"></div>
+      <button type="button" class="subtle" id="closeWeb" aria-label="关闭"><i data-icon="close"></i></button>
+    </div>
+    <div class="field">
+      <i data-icon="link"></i>
+      <input id="webUrl" aria-label="网址" placeholder="https://example.com/" type="url" inputmode="url" enterkeyhint="send" autocapitalize="off" spellcheck="false" autofocus>
+    </div>
+    <p id="webStatus" role="status"></p>
+    <div class="bar webActions">
+      <button type="button" id="addFavorite">加入收藏</button>
+      <button id="pushUrl" class="primary" disabled><i data-icon="send"></i>推送到电视</button>
+    </div>
+    <button id="saveRecent" class="text" type="button" hidden></button>
+  </form>
 </dialog>
 <dialog id="manager" aria-labelledby="managerTitle">
   <div class="bar">

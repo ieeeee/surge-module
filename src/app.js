@@ -1,7 +1,8 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const paths = {
-  star:'M12 2l3.1 6.5 7.1 1-5.1 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5.1-5 7.1-1z',
+  close:'M6 6l12 12M18 6 6 18',
+  globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',
   send:'M21 3 3 10l8 3 3 8zM11 13 21 3',
   first:'M5 4h14M12 21V8m-6 6 6-6 6 6',
   link:'M10 13a5 5 0 0 0 7 .1l3.5-3.5a5 5 0 0 0-7-7L11.6 5M14 11a5 5 0 0 0-7-.1l-3.5 3.5a5 5 0 0 0 7 7l2-2',
@@ -184,9 +185,8 @@ function paint(s){
   $('keyInfo').textContent=!on || s.keys.size?'':s.keyError || '正在读取遥控按键…';
   $('refresh').disabled=s.busy;
   $('pushUrl').disabled=!on || s.busy;
-  $('webUrl').disabled=!on || s.sendingUrl===true;
+  $('webUrl').disabled=!!s.sendingUrl;
   syncFavoriteButtons();
-  if(!on)$('webStatus').textContent='';
   renderList(s);
 }
 function renderList(s){
@@ -327,14 +327,32 @@ $('inputs').onclick=()=>loadList(active,'inputs');
 $('search').oninput=()=>renderList(active);
 
 function webStatus(message,error=false){
+  if(!$('webDialog').open){
+    if(message)notice(message);
+    return;
+  }
   $('webStatus').classList.toggle('error',error);
   $('webStatus').textContent=message;
 }
-$('webUrl').oninput=()=>{
-  webStatus('');
-  active.lastUrl='';
-  syncFavoriteButtons();
+function syncRecent(){
+  const url=active?.lastUrl;
+  const show=url && !$('webUrl').value.trim() && !favorites.some(f=>f.url===url);
+  $('saveRecent').hidden=!show;
+  $('saveRecent').textContent=show?'收藏上次推送 · '+new URL(url).host:'';
+}
+function resetWebStatus(){
+  webStatus(active.power==='active'?'':'电视开机后可推送，当前可以添加收藏。');
+  syncRecent();
+}
+$('openWeb').onclick=()=>{
+  $('toast').hidden=true;
+  $('webDialog').showModal();
+  resetWebStatus();
+  $('webUrl').focus();
 };
+$('closeWeb').onclick=()=>$('webDialog').close();
+$('webUrl').oninput=resetWebStatus;
+$('saveRecent').onclick=()=>openEditor(null,active.lastUrl);
 $('webForm').onsubmit=event=>{
   event.preventDefault();
   pushWebUrl($('webUrl').value);
@@ -345,7 +363,6 @@ async function pushWebUrl(raw,fromFavorite=false){
   let url;
   try{url=webAddress(raw);}
   catch(error){webStatus(error.message,true);return;}
-  s.lastUrl='';
   s.busy=s.sendingUrl=true;
   paint(s);
   webStatus('正在发送到电视…');
@@ -355,12 +372,13 @@ async function pushWebUrl(raw,fromFavorite=false){
     if(!fromFavorite){
       $('webUrl').value='';
       s.lastUrl=url.href;
+      $('webDialog').close();
     }
     if(s.demo){
       s.current=s.sim.current;
-      webStatus('演示模式 · 已模拟打开 '+url.host);
+      notice('演示模式 · 已模拟打开 '+url.host);
     }else{
-      webStatus(pending?'电视已接收请求，尚未确认启动（41402）。请查看电视画面。':
+      notice(pending?'电视已接收请求，尚未确认启动（41402）。请查看电视画面。':
         '已发送至电视 · '+url.host+'，请在电视上查看。');
     }
   }catch(error){
@@ -377,14 +395,9 @@ let favorites=[],editing=null;
 function syncFavoriteButtons(){
   const unavailable=!active || active.power!=='active' || active.busy;
   document.querySelectorAll('.savedPush,#shortcuts button').forEach(b=>b.disabled=unavailable);
-  const add=$('addFavorite');
-  const recent=!!active?.lastUrl && !favorites.some(f=>f.url===active.lastUrl);
-  add.disabled=!!active?.sendingUrl;
-  add.classList.toggle('compact',favorites.length>0);
-  add.classList.toggle('recent',recent);
-  add.title=recent?'收藏刚推送的网址':'收藏网址';
-  add.setAttribute('aria-label',add.title);
-  add.querySelector('span').textContent=add.title;
+  $('openWeb').disabled=$('addFavorite').disabled=$('manageFavorites').disabled=!!active?.sendingUrl;
+  $('openWeb').classList.toggle('compact',favorites.length>0);
+  syncRecent();
 }
 function favoriteButton(item,full){
   const button=document.createElement('button');
@@ -462,7 +475,7 @@ function openEditor(item,raw=''){
   $(item || raw?'favoriteName':'favoriteUrl').focus();
 }
 $('addFavorite').onclick=()=>{
-  const raw=$('webUrl').value.trim() || active.lastUrl || '';
+  const raw=$('webUrl').value.trim();
   let match;
   if(raw){
     try{
@@ -492,8 +505,11 @@ function applyEdit(action){
   try{
     favorites=updateFavorites(action,editing,$('favoriteUrl').value,$('favoriteName').value,selectedImage);
   }catch(error){$('favoriteError').textContent=error.message;return;}
-  active.lastUrl='';
   $('editor').close();
+  if($('webDialog').open){
+    $('webUrl').value='';
+    $('webDialog').close();
+  }
   $('favoriteSearch').value='';
   renderFavorites();
   if(!$('manager').open)notice(action==='delete'?'已删除收藏':'已保存收藏');
@@ -552,7 +568,7 @@ $('demo').onclick=()=>connect(true);
 $('leave').onclick=()=>{
   active=null;
   $('webUrl').value='';
-  webStatus('');
+  $('webStatus').textContent=$('saveRecent').textContent='';
   $('dashboard').hidden=$('toast').hidden=true;
   document.querySelector('.scene').append($('tv'));
   $('tv').classList.remove('standby');

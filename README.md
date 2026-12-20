@@ -25,7 +25,7 @@ https://raw.githubusercontent.com/ieeeee/surge-module/main/Sony-Bravia.sgmodule
 
 ## 推送网址到电视
 
-连接已开机的电视后，在遥控页顶部粘贴完整的 HTTP 或 HTTPS 网址，点击「推送网址」。可用 `https://example.com/` 测试。升级到 1.3.0 时，请在 Surge 中更新模块和远程脚本，再刷新控制页。
+连接已开机的电视后，点快捷栏左侧的「＋」，在弹窗中粘贴完整的 HTTP 或 HTTPS 网址，点「推送到电视」。电视接收请求后弹窗自动收起，发送失败时保留网址供修改或重试。可用 `https://example.com/` 测试。升级到 1.4.0 时，请在 Surge 中更新模块和远程脚本，再刷新控制页。
 
 模块通过 `POST /sony/appControl` 调用 [Sony 的 setActiveApp 1.0](https://pro-bravia.sony.net/zhs/remote-display-control/rest-api/reference/)。它把完整网址编码后拼到 `localapp://webappruntime?url=` 后面，保留原链接的查询参数和片段。请直接粘贴原始网址，无需手动编码。模块不保存网址历史。
 
@@ -35,8 +35,8 @@ https://raw.githubusercontent.com/ieeeee/surge-module/main/Sony-Bravia.sgmodule
 
 ## 收藏和快速推送
 
-- 粘贴网址后点击星标，输入名称并保存。名称留空时使用域名。也可以推送后直接点星标收藏刚才的网址。
-- 快捷栏只显示圆形图标。左右滑动查看更多，点图标即可推送，输入框中未发送的链接会保留。
+- 点「＋」并粘贴网址，选择「加入收藏」，填写名称后保存。名称留空时使用域名。也可以先推送，再点「＋」选择「收藏上次推送」。
+- 左右滑动查看收藏，点圆形图标即可直接推送。关闭弹窗后，未发送的链接会保留在本次连接中，断开连接或刷新页面后清空。
 - 点击「管理」可按名称或网址搜索。点图标或名称推送，点向上箭头移到首位。点「编辑」修改名称、网址和图标或删除收藏。
 - 新建或编辑时，点「选择图标」搜索 [Surge Icons 图标集](https://github.com/ieeeee/quan/blob/main/Icons/surge_icons.json)。切到「自定义」可粘贴 HTTP 或 HTTPS 图片直链，也可从设备选择图片。选好后在编辑页点「保存」。原有收藏、未指定图片或图片加载失败时会显示本地生成的默认图标。
 
