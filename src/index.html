@@ -51,6 +51,11 @@
       </div>
       <p id="webStatus" role="status"></p>
     </form>
+    <section id="favorites" class="bar" aria-label="网址收藏">
+      <button id="addFavorite"><i data-icon="star"></i><span>收藏网址</span></button>
+      <div id="shortcuts" aria-label="点击收藏推送到电视"></div>
+      <button id="manageFavorites" hidden>管理</button>
+    </section>
     <div class="panels">
       <section class="panel screen">
         <div class="bar">
@@ -107,6 +112,34 @@
   </ol>
   <p>仅在可信网络使用。电视通过 HTTP 明文通信，深度待机时可能需要用实体遥控器开机。</p>
   <button id="close" class="primary">知道了</button>
+</dialog>
+<dialog id="manager" aria-labelledby="managerTitle">
+  <div class="bar">
+    <h2 id="managerTitle">网址收藏</h2>
+    <div class="spacer"></div>
+    <button id="newFavorite" aria-label="新增收藏"><i data-icon="plus"></i></button>
+    <button id="closeManager">完成</button>
+  </div>
+  <div class="field"><input id="favoriteSearch" type="search" placeholder="搜索名称或网址" aria-label="搜索收藏"></div>
+  <p class="error" id="managerError" role="alert"></p>
+  <div id="favoriteList"></div>
+</dialog>
+<dialog id="editor" aria-labelledby="editorTitle">
+  <form id="favoriteForm" autocomplete="off" novalidate>
+    <h2 id="editorTitle">收藏网址</h2>
+    <label for="favoriteName">名称</label>
+    <div class="field"><input id="favoriteName" placeholder="留空使用域名" maxlength="80"></div>
+    <label for="favoriteUrl">网址</label>
+    <div class="field"><input id="favoriteUrl" type="url" placeholder="https://example.com/" autocapitalize="off" spellcheck="false"></div>
+    <p>收藏仅保存在当前浏览器，请勿保存带有敏感令牌的链接。</p>
+    <p class="error" id="favoriteError" role="alert"></p>
+    <div class="bar">
+      <button type="button" id="deleteFavorite" hidden>删除</button>
+      <div class="spacer"></div>
+      <button type="button" id="cancelFavorite">取消</button>
+      <button class="primary" id="saveFavorite">保存</button>
+    </div>
+  </form>
 </dialog>
 <div id="toast" role="status" hidden></div>
 <script>/*APP*/</script>

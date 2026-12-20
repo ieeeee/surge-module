@@ -1,6 +1,9 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const paths = {
+  star:'M12 2l3.1 6.5 7.1 1-5.1 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5.1-5 7.1-1z',
+  send:'M21 3 3 10l8 3 3 8zM11 13 21 3',
+  first:'M5 4h14M12 21V8m-6 6 6-6 6 6',
   link:'M10 13a5 5 0 0 0 7 .1l3.5-3.5a5 5 0 0 0-7-7L11.6 5M14 11a5 5 0 0 0-7-.1l-3.5 3.5a5 5 0 0 0 7 7l2-2',
   tv:'M3 4h18q1 0 1 1v12q0 1-1 1H3q-1 0-1-1V5q0-1 1-1M8 21h8M6 14l4-4 3 3 5-5',
   help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3h.01',
@@ -182,6 +185,7 @@ function paint(s){
   $('refresh').disabled=s.busy;
   $('pushUrl').disabled=!on || s.busy;
   $('webUrl').disabled=!on || s.sendingUrl===true;
+  syncFavoriteButtons();
   if(!on)$('webStatus').textContent='';
   renderList(s);
 }
@@ -306,7 +310,7 @@ function press(s,key){
 }
 keyButtons.forEach(b=>b.onclick=()=>press(active,b.dataset.key));
 window.addEventListener('keydown',e=>{
-  if(!active || $('guide').open || e.target.tagName==='INPUT' || e.metaKey || e.altKey || e.ctrlKey)return;
+  if(!active || document.querySelector('dialog[open]') || e.target.tagName==='INPUT' || e.metaKey || e.altKey || e.ctrlKey)return;
   if(e.key==='Enter' && e.target.tagName==='BUTTON')return;
   const key={ArrowUp:'Up',ArrowDown:'Down',ArrowLeft:'Left',ArrowRight:'Right',Enter:'Confirm',Escape:'Back'}[e.key];
   if(key){e.preventDefault();if(!e.repeat)press(active,key);}
@@ -326,29 +330,32 @@ function webStatus(message,error=false){
   $('webStatus').classList.toggle('error',error);
   $('webStatus').textContent=message;
 }
-$('webUrl').oninput=()=>webStatus('');
-$('webForm').onsubmit=async event=>{
+$('webUrl').oninput=()=>{
+  webStatus('');
+  active.lastUrl='';
+  syncFavoriteButtons();
+};
+$('webForm').onsubmit=event=>{
   event.preventDefault();
+  pushWebUrl($('webUrl').value);
+};
+async function pushWebUrl(raw,fromFavorite=false){
   const s=active;
   if(!s || s.busy || s.power!=='active')return;
-  const raw=$('webUrl').value.trim();
   let url;
-  try{url=new URL(raw);}catch(_){}
-  if(!url || !/^https?:\/\/[^/?#\s\\]/i.test(raw) || /[\\\x00-\x1f\x7f]/.test(raw) || url.username || url.password){
-    webStatus('请填写以 http:// 或 https:// 开头、不含账号密码的完整网址。',true);
-    return;
-  }
-  if(url.href.length>4096){
-    webStatus('网址过长，编码后的网址最多支持 4096 个字符。',true);
-    return;
-  }
+  try{url=webAddress(raw);}
+  catch(error){webStatus(error.message,true);return;}
+  s.lastUrl='';
   s.busy=s.sendingUrl=true;
   paint(s);
   webStatus('正在发送到电视…');
   try{
     const {pending}=await rpc(s,'openUrl',url.href);
     if(s!==active)return;
-    $('webUrl').value='';
+    if(!fromFavorite){
+      $('webUrl').value='';
+      s.lastUrl=url.href;
+    }
     if(s.demo){
       s.current=s.sim.current;
       webStatus('演示模式 · 已模拟打开 '+url.host);
@@ -362,7 +369,135 @@ $('webForm').onsubmit=async event=>{
     s.busy=s.sendingUrl=false;
     paint(s);
   }
+}
+
+/*FAVORITES*/
+let favorites=[],editing=null;
+function syncFavoriteButtons(){
+  const unavailable=!active || active.power!=='active' || active.busy;
+  document.querySelectorAll('.savedPush,#shortcuts button').forEach(b=>b.disabled=unavailable);
+  $('addFavorite').disabled=!!active?.sendingUrl;
+  $('addFavorite').querySelector('span').textContent=active?.lastUrl && !favorites.some(f=>f.url===active.lastUrl)
+    ?'收藏刚推送的网址':favorites.length?'收藏':'收藏网址';
+}
+function favoriteButton(item,full){
+  const button=document.createElement('button');
+  button.innerHTML=icon('send');
+  button.setAttribute('aria-label','推送 '+item.name);
+  button.title=item.name+' · '+new URL(item.url).host;
+  const text=document.createElement('span');
+  if(full){
+    button.className='savedPush';
+    const name=document.createElement('span'),host=document.createElement('small');
+    name.className='savedName';
+    name.textContent=item.name;
+    host.className='savedHost';
+    host.textContent=new URL(item.url).host;
+    text.append(name,host);
+  }else text.textContent=item.name;
+  button.append(text);
+  button.onclick=()=>{
+    if($('manager').open)$('manager').close();
+    pushWebUrl(item.url,true);
+  };
+  return button;
+}
+function renderManager(){
+  const query=$('favoriteSearch').value.trim().toLowerCase();
+  const list=$('favoriteList');
+  list.replaceChildren();
+  favorites.forEach((item,i)=>{
+    if(query && !(item.name+' '+item.url).toLowerCase().includes(query))return;
+    const row=document.createElement('div');
+    row.className='savedRow';
+    const edit=document.createElement('button');
+    edit.textContent='编辑';
+    edit.setAttribute('aria-label','编辑 '+item.name);
+    edit.onclick=()=>openEditor(item);
+    const first=document.createElement('button');
+    first.innerHTML=icon('first');
+    first.title='移到首位';
+    first.setAttribute('aria-label','将 '+item.name+' 移到首位');
+    first.disabled=i===0;
+    first.onclick=()=>{
+      try{
+        favorites=updateFavorites('first',item);
+        $('favoriteSearch').value='';
+        renderFavorites();
+        list.scrollTop=0;
+      }catch(error){$('managerError').textContent=error.message;}
+    };
+    row.append(favoriteButton(item,true),first,edit);
+    list.append(row);
+  });
+  if(!list.childElementCount)list.textContent=query?'未找到匹配的收藏':'还没有收藏的网址';
+  syncFavoriteButtons();
+}
+function renderFavorites(){
+  $('shortcuts').replaceChildren(...favorites.map(item=>favoriteButton(item,false)));
+  $('shortcuts').scrollLeft=0;
+  $('manageFavorites').hidden=!favorites.length;
+  if($('manager').open)renderManager();
+  else syncFavoriteButtons();
+}
+function refreshFavorites(){
+  try{favorites=readFavorites();}
+  catch(error){favorites=[];notice(error.message);}
+  renderFavorites();
+}
+function openEditor(item,raw=''){
+  editing=item;
+  $('editorTitle').textContent=item?'编辑收藏':'收藏网址';
+  $('favoriteName').value=item?.name || '';
+  $('favoriteUrl').value=item?.url || raw;
+  $('favoriteError').textContent='';
+  $('deleteFavorite').hidden=!item;
+  $('editor').showModal();
+  $(item || raw?'favoriteName':'favoriteUrl').focus();
+}
+$('addFavorite').onclick=()=>{
+  const raw=$('webUrl').value.trim() || active.lastUrl || '';
+  let match;
+  if(raw){
+    try{
+      const url=webAddress(raw);
+      match=favorites.find(item=>item.url===url.href);
+    }catch(_){ /* The editor lets the user correct an incomplete URL. */ }
+  }
+  openEditor(match,raw);
 };
+$('manageFavorites').onclick=()=>{
+  $('favoriteSearch').value='';
+  $('managerError').textContent='';
+  $('manager').showModal();
+  renderManager();
+};
+$('newFavorite').onclick=()=>openEditor(null);
+$('favoriteSearch').oninput=renderManager;
+$('closeManager').onclick=()=>$('manager').close();
+$('cancelFavorite').onclick=()=>$('editor').close();
+$('editor').onclose=()=>{
+  editing=null;
+  $('favoriteForm').reset();
+};
+function applyEdit(action){
+  try{
+    favorites=updateFavorites(action,editing,$('favoriteUrl').value,$('favoriteName').value);
+  }catch(error){$('favoriteError').textContent=error.message;return;}
+  active.lastUrl='';
+  $('editor').close();
+  $('favoriteSearch').value='';
+  renderFavorites();
+  if(!$('manager').open)notice(action==='delete'?'已删除收藏':'已保存收藏');
+}
+$('favoriteForm').onsubmit=event=>{event.preventDefault();applyEdit('save');};
+$('deleteFavorite').onclick=()=>{
+  if(editing && confirm('确定删除收藏「'+editing.name+'」吗？'))applyEdit('delete');
+};
+window.addEventListener('storage',event=>{
+  if(active && (event.key===favoritesKey || event.key===null))refreshFavorites();
+});
+
 
 async function connect(demo){
   const ip=$('ip').value.trim(),psk=$('psk').value;
@@ -399,6 +534,7 @@ async function connect(demo){
   $('leave').textContent=demo?'退出演示':'断开连接';
   $('setup').hidden=true;$('dashboard').hidden=false;
   $('search').value='';
+  refreshFavorites();
   document.querySelector('.mini').append($('tv'));
   window.scrollTo(0,0);
   await details(s);

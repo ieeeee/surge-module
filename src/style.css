@@ -68,6 +68,29 @@ li{margin-top:12px}
 #pushUrl{margin:0;width:auto;padding:0 22px;white-space:nowrap}
 #webStatus:empty{display:none}
 #webStatus{overflow-wrap:anywhere}
+#favorites{margin-top:10px;gap:8px;font-size:14px}
+#favorites button{flex:none;white-space:nowrap;padding:0 12px}
+#addFavorite,#manageFavorites{color:var(--accent);background:transparent;border:0}
+#favorites #addFavorite{padding-left:2px}
+#favorites #manageFavorites{padding-right:2px}
+#favorites svg,#favoriteList svg{width:17px;height:17px;color:var(--accent)}
+#shortcuts{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;flex:1;padding:4px;min-width:0}
+#shortcuts span,.savedName,.savedHost{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+#shortcuts span{max-width:12em}
+#manager,#editor{padding:24px;width:min(92vw,460px);max-width:none;max-height:85vh}
+#manager .field,#favoriteForm .bar{margin-top:18px}
+#manager input,#editor input{font-size:16px}
+#favoriteList{max-height:50vh;overflow:auto;margin-top:12px}
+.savedRow{display:flex;gap:5px;align-items:center;border-top:1px solid var(--line);padding:7px 0}
+.savedRow:first-child{border:0}
+.savedRow button{padding:0 10px;font-size:14px}
+.savedRow .savedPush{flex:1;border:0;background:none;justify-content:flex-start;padding:4px 2px;text-align:left;gap:10px}
+.savedPush span{min-width:0}
+.savedPush svg{flex:none}
+#editor button,#manager button{white-space:nowrap}
+#saveFavorite{margin:0;width:auto;min-height:42px}
+#deleteFavorite{color:#ffaba5;border:0;background:none;padding:0}
+#favoriteError:empty{display:none}
 .panels{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;margin:24px 0 20px}
 .panel{padding:28px;min-width:0}
 .screen,.remote{display:flex;flex-direction:column;gap:14px}
@@ -117,6 +140,13 @@ li{margin-top:12px}
   #webForm{margin-top:16px}
   #webForm .field{gap:8px;padding:0 10px}
   #pushUrl{min-height:46px;padding:0 14px;font-size:14px}
+  #manager,#editor{padding:18px}
+  #favorites{gap:4px;margin-top:6px}
+  #shortcuts span{max-width:min(34vw,150px)}
+  #favorites button{padding:0 8px}
+  #editor button,#manager .bar button{font-size:14px;padding:0 10px}
+  #editor #deleteFavorite{padding:0}
+  #favorites+.panels{margin-top:10px}
   h1{font-size:23px}
   #form>p:first-of-type{margin-bottom:20px}
   label{margin-top:16px}
