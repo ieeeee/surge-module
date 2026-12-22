@@ -55,3 +55,25 @@ test('reject empty, malformed or oversized notices',()=>{
   assert.throws(()=>readBoardFragment('#mint/%XX'));
   assert.equal(readBoardFragment(boardFragment('night','长'.repeat(120))).text.length,120);
 });
+
+test('BRAVIA Chrome 71 rounds 100% text width to 1421 while its frame reports 1420',()=>{
+  const renderBoard=runInNewContext(read('src/board.js')+'\nrenderBoard');
+  const text={
+    style:{},clientWidth:1421,
+    get size(){return parseInt(this.style.fontSize,10);},
+    get scrollWidth(){
+      return this.style.whiteSpace==='pre'?Math.max(this.clientWidth,this.textContent.length*this.size):this.clientWidth;
+    },
+    get scrollHeight(){
+      const columns=Math.max(1,Math.floor(this.clientWidth/this.size));
+      return Math.ceil(this.textContent.length/columns)*this.size*1.35;
+    }
+  };
+  const frame={clientWidth:1420,clientHeight:562,firstElementChild:text};
+  const board={clientWidth:1920,setAttribute(){},querySelector(){return frame;}};
+  renderBoard(board,{theme:'sun',text:'晚饭好啦，来吃饭吧！'});
+  assert.equal(text.size,140);
+  renderBoard(board,{theme:'sun',text:'消息'.repeat(60)});
+  assert.equal(text.size,69);
+  assert.ok(text.scrollHeight<=frame.clientHeight);
+});

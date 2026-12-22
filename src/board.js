@@ -27,18 +27,20 @@ function renderBoard(board,data){
   // Keep short messages on a single line when a modest reduction suffices.
   if(data.text.indexOf('\n')===-1){
     text.style.whiteSpace='pre';
-    text.style.fontSize='100px';
-    var width=text.scrollWidth;
+    text.style.fontSize=hi+'px';
+    var width=text.scrollWidth,available=text.clientWidth;
     text.style.whiteSpace='';
-    if(width>frame.clientWidth){
-      var single=Math.floor(99*frame.clientWidth/width);
+    if(width>available+1){
+      var single=Math.floor(hi*.99*available/width);
       if(single>=board.clientWidth*.06)hi=Math.min(hi,single);
     }
   }
   while(lo<hi){
     var size=Math.ceil((lo+hi)/2);
     text.style.fontSize=size+'px';
-    if(text.scrollHeight<=frame.clientHeight && text.scrollWidth<=frame.clientWidth)lo=size;
+    // Older BRAVIA Chromium may round the frame down and its 100% child up.
+    // Measure horizontal overflow on the text box itself, not against its parent.
+    if(text.scrollHeight<=frame.clientHeight && text.scrollWidth<=text.clientWidth+1)lo=size;
     else hi=size-1;
   }
   text.style.fontSize=lo+'px';

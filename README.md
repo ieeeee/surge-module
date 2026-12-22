@@ -32,7 +32,7 @@ https://raw.githubusercontent.com/ieeeee/surge-module/main/Sony-Bravia.sgmodule
 
 ## 推送网址到电视
 
-连接已开机的电视后，点快捷栏左侧的「＋」，在弹窗中粘贴完整的 HTTP 或 HTTPS 网址，点「推送到电视」。电视接收请求后弹窗自动收起，发送失败时保留网址供修改或重试。可用 `https://example.com/` 测试。升级到 1.6.0 时，请在 Surge 中更新模块和远程脚本，再刷新控制页。
+连接已开机的电视后，点快捷栏左侧的「＋」，在弹窗中粘贴完整的 HTTP 或 HTTPS 网址，点「推送到电视」。电视接收请求后弹窗自动收起，发送失败时保留网址供修改或重试。可用 `https://example.com/` 测试。升级到 1.6.1 时，请在 Surge 中更新模块和远程脚本，再刷新控制页。
 
 模块通过 `POST /sony/appControl` 调用 [Sony 的 setActiveApp 1.0](https://pro-bravia.sony.net/zhs/remote-display-control/rest-api/reference/)。它把完整网址编码后拼到 `localapp://webappruntime?url=` 后面，保留原链接的查询参数和片段。请直接粘贴原始网址，无需手动编码。模块不保存网址历史。
 
@@ -43,6 +43,10 @@ https://raw.githubusercontent.com/ieeeee/surge-module/main/Sony-Bravia.sgmodule
 ## 全屏文字提示
 
 在支持 Web App Runtime 的电视上，遥控器通过 [Sony setActiveApp](https://pro-bravia.sony.net/zhs/remote-display-control/rest-api/reference/) 打开自托管的 HTML 提示页。**电视会切走当前画面**，无法在原视频上叠加系统通知。提示页没有自动退出倒计时，查看后可按主页或切回原输入源。
+
+### 从 1.6.0 升级
+
+请同时更新自托管的 HTML 文件。用新版 [docs/index.html](https://raw.githubusercontent.com/ieeeee/surge-module/main/docs/index.html) 覆盖原有网页，保留原文件名和地址。仅更新 Surge 脚本无法修复电视端旧页面的字号。若电视仍缓存旧文件，可在模板地址末尾加 `?v=1.6.1` 后保存。
 
 ### 首次设置
 
@@ -99,4 +103,4 @@ https://raw.githubusercontent.com/ieeeee/surge-module/main/Sony-Bravia.sgmodule
 
 项目根目录运行 `node build.mjs` 重新生成 `sony-bravia.js` 和独立的 `docs/index.html`，再运行 `node --test` 检查接口映射、请求校验、错误处理和页面内容安全策略。构建与单元测试只使用 Node.js 内置模块。修改网页样式或脚本后需重新构建以更新内容安全策略中的哈希值。
 
-测试使用模拟电视响应，尚未在实体 BRAVIA 上验证。
+自动化接口测试使用模拟电视响应。文字提示另在 KD-43X8500F 的 Web App Runtime（Chromium 71，1920 × 1080）上验证过排版，涵盖四个主题、长文和手动换行。
