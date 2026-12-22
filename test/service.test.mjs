@@ -14,6 +14,8 @@ function run(body, override={}, mock=()=>[null,{status:200},'{"result":[]}']){
   script.runInNewContext({
     $request:{url:origin+'/api',method:'POST',headers,body:JSON.stringify({...device,...body}),...override},
     $httpClient:{post(opt,cb){
+      assert.equal(Object.hasOwn(opt,'policy'),false);
+      assert.equal(Object.hasOwn(opt,'policy-descriptor'),false);
       requests.push(structuredClone(opt));
       cb(...mock(opt));
     }},
@@ -57,7 +59,7 @@ test('only allow private IPv4, known operations, and validated parameters',()=>{
   }
 });
 
-test('Sony 1.0 endpoints, authentication, RPC parameters and direct routing',()=>{
+test('Sony 1.0 endpoints, authentication and RPC parameters follow Surge routing',()=>{
   const input='extInput:hdmi?port=2',app='com.sony.dtv.example';
   for(const [action,service,method,value,params] of [
     ['power','system','getPowerStatus'],['model','system','getInterfaceInformation'],
@@ -72,10 +74,17 @@ test('Sony 1.0 endpoints, authentication, RPC parameters and direct routing',()=
     const [r]=requests;
     assert.equal(r.url,'http://'+device.ip+'/sony/'+service);
     assert.equal(r.headers['X-Auth-PSK'],device.psk);
-    assert.equal(r.policy,'DIRECT');
     assert.equal(r['auto-redirect'],false);
     assert.equal(r['auto-cookie'],false);
     assert.deepEqual(JSON.parse(r.body),{method,params:params?[params]:[],id:1,version:'1.0'});
+  }
+});
+
+test('TV requests leave routing to Surge even if a caller supplies a policy',()=>{
+  for(const ip of ['10.1.1.20','10.2.2.30']){
+    const {requests}=run({ip,action:'model',policy:'DIRECT','policy-descriptor':'DIRECT'});
+    assert.equal(requests.length,1);
+    assert.equal(requests[0].url,'http://'+ip+'/sony/system');
   }
 });
 

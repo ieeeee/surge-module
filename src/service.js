@@ -77,10 +77,11 @@
   const ircc = action === 'key';
   if (ircc && (typeof value !== 'string' || !/^[A-Za-z0-9+/]{18}==$/.test(value))) return fail(400,'遥控码无效');
   const authError = '认证失败，请检查电视的 IP 控制认证方式和预共享密钥';
+  // Leave policy selection to Surge so subnet rules can choose a trusted tunnel.
   const options = {
     headers:{'X-Auth-PSK':req.psk, 'Content-Type':'application/json'},
     body:JSON.stringify({method, id:1, params:params ? [params] : [], version:'1.0'}),
-    timeout:4, policy:'DIRECT', 'auto-redirect':false, 'auto-cookie':false
+    timeout:4, 'auto-redirect':false, 'auto-cookie':false
   };
   if (ircc) {
     options.headers['Content-Type'] = 'text/xml; charset=UTF-8';

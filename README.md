@@ -32,7 +32,7 @@ https://raw.githubusercontent.com/ieeeee/surge-module/main/Sony-Bravia.sgmodule
 
 ## 推送网址到电视
 
-连接已开机的电视后，点快捷栏左侧的「＋」，在弹窗中粘贴完整的 HTTP 或 HTTPS 网址，点「推送到电视」。电视接收请求后弹窗自动收起，发送失败时保留网址供修改或重试。可用 `https://example.com/` 测试。升级到 1.6.1 时，请在 Surge 中更新模块和远程脚本，再刷新控制页。
+连接已开机的电视后，点快捷栏左侧的「＋」，在弹窗中粘贴完整的 HTTP 或 HTTPS 网址，点「推送到电视」。电视接收请求后弹窗自动收起，发送失败时保留网址供修改或重试。可用 `https://example.com/` 测试。
 
 模块通过 `POST /sony/appControl` 调用 [Sony 的 setActiveApp 1.0](https://pro-bravia.sony.net/zhs/remote-display-control/rest-api/reference/)。它把完整网址编码后拼到 `localapp://webappruntime?url=` 后面，保留原链接的查询参数和片段。请直接粘贴原始网址，无需手动编码。模块不保存网址历史。
 
@@ -74,6 +74,10 @@ https://raw.githubusercontent.com/ieeeee/surge-module/main/Sony-Bravia.sgmodule
 
 ## 域名与规则
 
+从 1.6.2 起，脚本访问电视时由 Surge 选择出站策略。更新模块和远程脚本 `sony-bravia.js` 后刷新控制页即可生效。本次更新无需替换电视端的提示模板。
+
+跨网访问时请使用规则模式，把电视 IP 或所在网段的规则放在通用 LAN 直连规则之前。策略组可按当前 Wi-Fi 选择本地直连或可信的 WireGuard、Ponte 通道。排查时，在「最近请求」中检查发往电视 IP 的 `/sony/` 请求及其匹配规则。电视自行加载网页和模板的流量仍由电视所在网络路由。
+
 模块只为 `sony-bravia.surge` 注册 HTTP 脚本，并为同一域名添加 REJECT 兜底规则。脚本先于规则匹配返回页面和 API 响应，脚本关闭时可阻止常规规则将请求转发到外部。请使用 HTTP 地址，确认浏览器流量确实由 Surge 接管。停用时在模块列表关闭「Sony BRAVIA」即可。
 
 ## 功能与兼容性
@@ -96,7 +100,7 @@ https://raw.githubusercontent.com/ieeeee/surge-module/main/Sony-Bravia.sgmodule
 ## 隐私
 
 - 电视端使用 HTTP 80 端口，PSK 随请求明文传输。仅在可信网络使用，避免抓包或将代理暴露给不可信设备。
-- 仅接受 10.0.0.0/8、172.16.0.0/12 或 192.168.0.0/16 范围内的 IPv4 地址。脚本只调用预设的 Sony 操作，使用 DIRECT，禁用自动重定向。
+- 仅接受 10.0.0.0/8、172.16.0.0/12 或 192.168.0.0/16 范围内的 IPv4 地址。脚本只调用预设的 Sony 操作，禁用自动重定向和 Cookie。请确保所选策略可信，避免把含 PSK 的请求交给不可信的代理。
 - 勾选保存后，浏览器会将电视名称、IP 和 PSK 明文写入此站点的 localStorage，不跨设备同步。可通过「移除此电视」删除单台电视，或取消勾选后点「更新并连接」改为临时使用。共用设备上请勿保存。
 
 ## 开发
