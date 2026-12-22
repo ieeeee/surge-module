@@ -1,0 +1,12 @@
+.board{width:100%;height:100%;position:relative;overflow:hidden;background:#181e39;isolation:isolate}
+.boardArt{position:absolute;top:0;left:0;width:100%;height:100%;stroke:none;fill:none}
+.boardArt>g{display:none}
+.board[data-theme=sun] .sun,.board[data-theme=night] .night,.board[data-theme=mint] .mint,.board[data-theme=alert] .alert{display:inline}
+.board[data-theme=sun]{color:#532b25}
+.board[data-theme=night]{color:#fff8e9}
+.board[data-theme=mint]{color:#0f504a}
+.board[data-theme=alert]{color:#fff9e9}
+.boardCopy{position:absolute;top:23%;bottom:25%;left:13%;right:13%;display:flex;align-items:center;justify-content:center}
+.board[data-theme=alert] .boardCopy{top:27%;bottom:17%}
+.board[data-theme=mint] .boardCopy{top:20%;bottom:20%}
+.boardText{width:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-weight:700;line-height:1.35;text-align:center;white-space:pre-wrap;text-wrap:balance;word-wrap:break-word;overflow-wrap:anywhere;word-break:break-word}

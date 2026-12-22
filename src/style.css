@@ -215,3 +215,18 @@ li{margin-top:12px}
   #leave{padding:0 10px;font-size:14px}
   footer{padding:20px 0}
 }
+.pushModes{margin-top:16px;gap:6px}
+.pushModes button{flex:1;min-height:38px;font-size:14px}
+#textPanel{margin-top:14px}
+#noticePreview{width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:12px}
+#themeOptions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+#themeOptions button{font-size:14px;padding:0;min-height:38px}
+#textPanel label{display:flex;justify-content:space-between;margin:14px 0 6px}
+#messageText{display:block;background:#111116;border:1px solid #ffffff21;border-radius:12px;width:100%;padding:10px 12px;color:inherit;resize:vertical;font:inherit;font-size:16px;line-height:1.4}
+#messageText:focus{outline:1px solid var(--accent)}
+#textPanel p,#noticeSettings{font-size:13px;overflow-wrap:anywhere}
+#noticeSettings{margin-top:10px}
+#noticeSettings summary,#noticeSettings a{cursor:pointer;color:var(--accent)}
+#webForm #noticeSettings .field{height:44px;margin:10px 0 0;padding:0 10px}
+#noticeHost{font-size:16px}
+#saveHost{margin-top:10px;flex:none}

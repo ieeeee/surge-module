@@ -32,13 +32,30 @@ https://raw.githubusercontent.com/ieeeee/surge-module/main/Sony-Bravia.sgmodule
 
 ## 推送网址到电视
 
-连接已开机的电视后，点快捷栏左侧的「＋」，在弹窗中粘贴完整的 HTTP 或 HTTPS 网址，点「推送到电视」。电视接收请求后弹窗自动收起，发送失败时保留网址供修改或重试。可用 `https://example.com/` 测试。升级到 1.5.0 时，请在 Surge 中更新模块和远程脚本，再刷新控制页。
+连接已开机的电视后，点快捷栏左侧的「＋」，在弹窗中粘贴完整的 HTTP 或 HTTPS 网址，点「推送到电视」。电视接收请求后弹窗自动收起，发送失败时保留网址供修改或重试。可用 `https://example.com/` 测试。升级到 1.6.0 时，请在 Surge 中更新模块和远程脚本，再刷新控制页。
 
 模块通过 `POST /sony/appControl` 调用 [Sony 的 setActiveApp 1.0](https://pro-bravia.sony.net/zhs/remote-display-control/rest-api/reference/)。它把完整网址编码后拼到 `localapp://webappruntime?url=` 后面，保留原链接的查询参数和片段。请直接粘贴原始网址，无需手动编码。模块不保存网址历史。
 
 电视需要支持 Web App Runtime 并能自行访问目标网站。手机上的登录状态和代理设置不会传给电视。推送视频链接时，播放能力取决于电视网页运行环境和网站要求。电视控制接口使用明文 HTTP，请避免发送带有敏感令牌的链接。
 
 电视返回 41400 表示上一个请求仍在处理中，41401 表示启动失败，可尝试关闭当前应用后重试。41402 表示已接收请求但无法确认启动结果，请查看电视屏幕。模块不会自动重复推送。
+
+## 全屏文字提示
+
+在支持 Web App Runtime 的电视上，遥控器通过 [Sony setActiveApp](https://pro-bravia.sony.net/zhs/remote-display-control/rest-api/reference/) 打开自托管的 HTML 提示页。**电视会切走当前画面**，无法在原视频上叠加系统通知。提示页没有自动退出倒计时，查看后可按主页或切回原输入源。
+
+### 首次设置
+
+1. [下载 index.html](https://raw.githubusercontent.com/ieeeee/surge-module/main/docs/index.html)，也可在控制页「＋ → 文字提示 → 设置模板页地址」中点「下载模板」。四种样式、图形和脚本都在同一文件里。
+2. 将文件原样放到电视可访问的网站，例如 `https://example.org/tv/index.html`。可自行改文件名。请让服务器按 `text/html; charset=utf-8` 返回，不要改写内联脚本或注入统计代码。GitHub Raw 仅用于下载文件。部署时可参考 [Sony HTML5 应用启动说明](https://pro-bravia.sony.net/zhs/software-solutions/building-html5-apps/running/)。
+3. 用浏览器访问该地址，确认显示「请从遥控页发送提示文字」。在地址末尾加上 `#night/Hello` 应看到星夜背景和 Hello。
+4. 在控制页点「＋ → 文字提示」，展开「设置模板页地址」，填写不含 `#` 的完整网页地址并保存。地址保存在当前浏览器，各电视共用。清空后再点「保存」即可删除。演示模式无需部署即可预览。
+
+### 推送
+
+选择暖阳、星夜、清新或醒目，输入提示文字并检查预览和电视名称，点「推送到电视」。最多 120 个字符、6 行，支持中文、标点和手动换行，按屏幕自动调整字号。发送成功只表示电视接收了请求，实际显示取决于电视是否支持网页运行环境并能访问该地址。
+
+模板名和文字放在网址的片段中，例如 `#sun/Hello`。浏览器请求模板时不把片段发给网页服务器。模板仅将内容作为纯文本显示，模块不会把提示加入网址收藏或写入浏览器的本地存储。电视控制请求仍会明文携带完整链接，电视也可能记录访问过的网址，请使用可信网站并避免发送敏感信息。
 
 ## 收藏和快速推送
 
@@ -80,6 +97,6 @@ https://raw.githubusercontent.com/ieeeee/surge-module/main/Sony-Bravia.sgmodule
 
 ## 开发
 
-项目根目录运行 `node build.mjs` 重新生成 `sony-bravia.js`，再运行 `node --test` 检查接口映射、请求校验、错误处理和页面内容安全策略。构建与单元测试只使用 Node.js 内置模块。修改网页样式或脚本后需重新构建以更新内容安全策略中的哈希值。
+项目根目录运行 `node build.mjs` 重新生成 `sony-bravia.js` 和独立的 `docs/index.html`，再运行 `node --test` 检查接口映射、请求校验、错误处理和页面内容安全策略。构建与单元测试只使用 Node.js 内置模块。修改网页样式或脚本后需重新构建以更新内容安全策略中的哈希值。
 
 测试使用模拟电视响应，尚未在实体 BRAVIA 上验证。

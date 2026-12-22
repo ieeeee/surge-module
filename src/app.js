@@ -167,6 +167,7 @@ function paint(s){
   $('refresh').disabled=s.busy;
   $('pushUrl').disabled=!on || s.busy;
   $('webUrl').disabled=!!s.sendingUrl;
+  syncNoticeControls(s);
   syncFavoriteButtons();
   renderList(s);
 }
@@ -307,6 +308,7 @@ $('apps').onclick=()=>loadList(active,'apps');
 $('inputs').onclick=()=>loadList(active,'inputs');
 $('search').oninput=()=>renderList(active);
 
+/*BOARD_JS*/
 function webStatus(message,error=false){
   if(!$('webDialog').open){
     if(message)notice(message);
@@ -317,28 +319,28 @@ function webStatus(message,error=false){
 }
 function syncRecent(){
   const url=active?.lastUrl;
-  const show=url && !$('webUrl').value.trim() && !favorites.some(f=>f.url===url);
+  const show=!textMode && url && !$('webUrl').value.trim() && !favorites.some(f=>f.url===url);
   $('saveRecent').hidden=!show;
   $('saveRecent').textContent=show?'收藏上次推送 · '+new URL(url).host:'';
 }
 function resetWebStatus(){
-  webStatus(active.power==='active'?'':'电视开机后可推送，当前可以添加收藏。');
+  webStatus(active.power==='active'?'':textMode?'请先打开电视。':'电视开机后可推送，当前可以添加收藏。');
   syncRecent();
 }
 $('openWeb').onclick=()=>{
   $('toast').hidden=true;
   $('webDialog').showModal();
-  resetWebStatus();
-  $('webUrl').focus();
+  setPushMode(false);
 };
 $('closeWeb').onclick=()=>$('webDialog').close();
 $('webUrl').oninput=resetWebStatus;
 $('saveRecent').onclick=()=>openEditor(null,active.lastUrl);
 $('webForm').onsubmit=event=>{
   event.preventDefault();
-  pushWebUrl($('webUrl').value);
+  if(textMode)pushMessage();
+  else pushWebUrl($('webUrl').value);
 };
-async function pushWebUrl(raw,fromFavorite=false){
+async function pushWebUrl(raw,source='manual'){
   const s=active;
   if(!s || s.busy || s.power!=='active')return;
   let url;
@@ -350,17 +352,19 @@ async function pushWebUrl(raw,fromFavorite=false){
   try{
     const {pending}=await rpc(s,'openUrl',url.href);
     if(s!==active)return;
-    if(!fromFavorite){
+    if(source==='manual'){
       $('webUrl').value='';
       s.lastUrl=url.href;
-      $('webDialog').close();
     }
+    if(source==='message')$('messageText').value='';
+    if(source!=='favorite')$('webDialog').close();
     if(s.demo){
+      if(source==='message')s.sim.current={title:'全屏文字提示'};
       s.current=s.sim.current;
-      notice('演示模式 · 已模拟打开 '+url.host);
+      notice(source==='message'?'演示模式 · 已模拟推送提示文字':'演示模式 · 已模拟打开 '+url.host);
     }else{
       notice(pending?'电视已接收请求，尚未确认启动（41402）。请查看电视画面。':
-        '已发送至电视 · '+url.host+'，请在电视上查看。');
+        source==='message'?'已发送提示，请查看电视画面。':'已发送至电视 · '+url.host+'，请在电视上查看。');
     }
   }catch(error){
     if(s===active)webStatus(error.message,true);
@@ -397,7 +401,7 @@ function favoriteButton(item,full){
   }
   button.onclick=()=>{
     if($('manager').open)$('manager').close();
-    pushWebUrl(item.url,true);
+    pushWebUrl(item.url,'favorite');
   };
   return button;
 }
@@ -682,6 +686,7 @@ async function startConnection(device,previous=null,demo=false){
   $('leave').textContent=demo?'退出演示':'断开连接';
   $('setup').hidden=true;$('dashboard').hidden=false;
   $('search').value=$('webUrl').value='';
+  clearNotice();
   refreshFavorites();
   document.querySelector('.mini').append($('tv'));
   window.scrollTo(0,0);
@@ -694,6 +699,7 @@ $('form').onsubmit=event=>{
 $('demo').onclick=()=>startConnection({ip:'',psk:'',name:''},null,true);
 function disconnect(){
   active=null;
+  clearNotice();
   $('switcher').close();
   devices=devices.filter(d=>d.saved);
   $('webUrl').value='';

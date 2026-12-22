@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-Mf0sEjz5xuBgefzYYwZhEEuKD3+hFVoCoz5fkcxqLwY='; base-uri 'none'; form-action 'none'">
+<title>电视提示</title>
+<style>html,body{width:100%;height:100%;padding:0;margin:0;overflow:hidden;background:#181e39}.board{width:100%;height:100%;position:relative;overflow:hidden;background:#181e39;isolation:isolate}
+.boardArt{position:absolute;top:0;left:0;width:100%;height:100%;stroke:none;fill:none}
+.boardArt>g{display:none}
+.board[data-theme=sun] .sun,.board[data-theme=night] .night,.board[data-theme=mint] .mint,.board[data-theme=alert] .alert{display:inline}
+.board[data-theme=sun]{color:#532b25}
+.board[data-theme=night]{color:#fff8e9}
+.board[data-theme=mint]{color:#0f504a}
+.board[data-theme=alert]{color:#fff9e9}
+.boardCopy{position:absolute;top:23%;bottom:25%;left:13%;right:13%;display:flex;align-items:center;justify-content:center}
+.board[data-theme=alert] .boardCopy{top:27%;bottom:17%}
+.board[data-theme=mint] .boardCopy{top:20%;bottom:20%}
+.boardText{width:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-weight:700;line-height:1.35;text-align:center;white-space:pre-wrap;text-wrap:balance;word-wrap:break-word;overflow-wrap:anywhere;word-break:break-word}
+</style>
+</head>
+<body>
+<div class="board" data-theme="sun">
+  <svg class="boardArt" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="sunSky" x2="0" y2="1">
+        <stop stop-color="#ffebc8"/><stop offset="1" stop-color="#f6af74"/>
+      </linearGradient>
+      <linearGradient id="nightSky" x2=".4" y2="1">
+        <stop stop-color="#101632"/><stop offset=".64" stop-color="#303671"/><stop offset="1" stop-color="#856d9d"/>
+      </linearGradient>
+      <linearGradient id="alertSky" x2="1" y2=".6">
+        <stop stop-color="#9f223a"/><stop offset="1" stop-color="#db4836"/>
+      </linearGradient>
+      <pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse">
+        <circle cx="4" cy="4" r="3" fill="#89d2c0" opacity=".5"/>
+      </pattern>
+      <path id="spark" d="M0 -15Q1 -2 12 0Q1 2 0 15Q-1 2 -12 0Q-1 -2 0 -15" fill="#fcf0c6"/>
+    </defs>
+    <g class="sun">
+      <path fill="url(#sunSky)" d="M0 0H1600V900H0Z"/>
+      <circle cx="1375" cy="175" r="106" fill="#fff4cf"/>
+      <g fill="#fffae4" opacity=".63">
+        <path d="M-45 160Q-22 114 32 127C56 28 191 41 200 127Q255 115 279 160Z"/>
+        <path d="M1272 219Q1293 191 1348 192C1386 132 1489 147 1500 197L1630 219Z"/>
+      </g>
+      <path fill="#ef975c" d="M0 635C316 604 385 883 876 753S1398 632 1600 696V900H0Z"/>
+      <path fill="#cf633d" d="M0 761C342 677 640 797 975 829S1375 669 1600 626V900H0Z"/>
+      <path fill="#773e36" d="M0 738Q238 848 595 859T1176 900H0ZM1210 900Q1440 741 1600 741V900Z"/>
+    </g>
+    <g class="night">
+      <path fill="url(#nightSky)" d="M0 0H1600V900H0Z"/>
+      <path fill="#fff0bd" d="M1420 68a104 104 0 1 0 75 171A113 113 0 0 1 1420 68"/>
+      <g xmlns:xlink="http://www.w3.org/1999/xlink">
+        <use xlink:href="#spark" x="173" y="149"/><use xlink:href="#spark" x="319" y="77"/>
+        <use xlink:href="#spark" x="1204" y="118"/><use xlink:href="#spark" x="1482" y="354"/>
+        <use xlink:href="#spark" x="96" y="456"/><use xlink:href="#spark" x="471" y="697"/>
+      </g>
+      <path fill="#ebddff" stroke="#ebddff" stroke-width="6" stroke-linecap="round" d="M216 290h1M89 187h1M1451 561h1M1507 83h1M264 632h1M959 91h1M1253 674h1M1075 161h1M567 126h1M512 52h1M1357 357h1M118 565h1"/>
+      <path fill="#353567" d="M0 670L161 583L379 734L508 701L810 809L1070 690L1154 725L1390 599L1600 741V900H0Z"/>
+      <path fill="#22254b" d="M0 665L294 800L599 751L883 811L1228 760L1600 593V900H0Z"/>
+      <path fill="#10172e" d="M0 730L373 833L740 864L1200 799L1320 827L1600 707V900H0Z"/>
+    </g>
+    <g class="mint">
+      <path fill="#dbf1e8" d="M0 0H1600V900H0Z"/>
+      <circle cx="1568" cy="856" r="318" fill="#b4e5d4"/>
+      <circle cx="1568" cy="856" r="215" fill="#78c7b2"/>
+      <circle cx="1568" cy="856" r="112" fill="#25887d"/>
+      <path fill="#25887d" d="M0 0H345V29H0Z"/>
+      <path fill="url(#dots)" d="M0 40H222V226H0ZM1256 0H1600V133H1256Z"/>
+      <path stroke="#25887d" stroke-width="8" d="M101 782h123m14 0h23"/>
+    </g>
+    <g class="alert">
+      <path fill="url(#alertSky)" d="M0 0H1600V900H0Z"/>
+      <g stroke="#ffcf98" fill="none" stroke-width="4" opacity=".86">
+        <path d="M60 210V60H210M1390 60H1540V210M60 690V840H210M1390 840H1540V690"/>
+      </g>
+      <path fill="#fff2ce" d="M800 97L741 197H859Z"/>
+      <path stroke="#b62b39" stroke-width="10" stroke-linecap="round" d="M800 137v24m0 17v1"/>
+    </g>
+  </svg>
+  <div class="boardCopy"><div class="boardText" dir="auto"></div></div>
+</div>
+
+<script>// Keep the TV renderer compatible with older Web App Runtime browsers.
+function validTheme(value){
+  return ['sun','night','mint','alert'].indexOf(value)!==-1;
+}
+function boardContent(theme,message){
+  if(!validTheme(theme))throw new Error('请选择提示模板。');
+  var text=String(message).replace(/\r\n?/g,'\n').trim();
+  if(!text)throw new Error('请输入提示文字。');
+  if(text.length>120 || text.split('\n').length>6)throw new Error('请控制在 120 个字符、6 行以内。');
+  return {theme:theme,text:text};
+}
+function boardFragment(theme,message){
+  var data=boardContent(theme,message);
+  return '#'+data.theme+'/'+encodeURIComponent(data.text);
+}
+function readBoardFragment(fragment){
+  var split=fragment.indexOf('/');
+  if(split===-1)throw new Error('缺少提示内容');
+  return boardContent(fragment.slice(1,split),decodeURIComponent(fragment.slice(split+1)));
+}
+function renderBoard(board,data){
+  board.setAttribute('data-theme',data.theme);
+  var frame=board.querySelector('.boardCopy'), text=frame.firstElementChild;
+  text.textContent=data.text;
+  if(!frame.clientWidth || !frame.clientHeight)return;
+  var lo=1,hi=Math.ceil(board.clientWidth*.092);
+  // Keep short messages on a single line when a modest reduction suffices.
+  if(data.text.indexOf('\n')===-1){
+    text.style.whiteSpace='pre';
+    text.style.fontSize='100px';
+    var width=text.scrollWidth;
+    text.style.whiteSpace='';
+    if(width>frame.clientWidth){
+      var single=Math.floor(99*frame.clientWidth/width);
+      if(single>=board.clientWidth*.06)hi=Math.min(hi,single);
+    }
+  }
+  while(lo<hi){
+    var size=Math.ceil((lo+hi)/2);
+    text.style.fontSize=size+'px';
+    if(text.scrollHeight<=frame.clientHeight && text.scrollWidth<=frame.clientWidth)lo=size;
+    else hi=size-1;
+  }
+  text.style.fontSize=lo+'px';
+}
+
+function showNotice(){
+  var data;
+  try{data=readBoardFragment(location.hash);}
+  catch(e){data={theme:'mint',text:'请从遥控页发送提示文字'};}
+  renderBoard(document.querySelector('.board'),data);
+}
+showNotice();
+window.addEventListener('resize',showNotice);
+window.addEventListener('hashchange',showNotice);
+</script>
+</body>
+</html>

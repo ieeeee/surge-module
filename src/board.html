@@ -1,0 +1,61 @@
+<div class="board" data-theme="sun">
+  <svg class="boardArt" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="sunSky" x2="0" y2="1">
+        <stop stop-color="#ffebc8"/><stop offset="1" stop-color="#f6af74"/>
+      </linearGradient>
+      <linearGradient id="nightSky" x2=".4" y2="1">
+        <stop stop-color="#101632"/><stop offset=".64" stop-color="#303671"/><stop offset="1" stop-color="#856d9d"/>
+      </linearGradient>
+      <linearGradient id="alertSky" x2="1" y2=".6">
+        <stop stop-color="#9f223a"/><stop offset="1" stop-color="#db4836"/>
+      </linearGradient>
+      <pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse">
+        <circle cx="4" cy="4" r="3" fill="#89d2c0" opacity=".5"/>
+      </pattern>
+      <path id="spark" d="M0 -15Q1 -2 12 0Q1 2 0 15Q-1 2 -12 0Q-1 -2 0 -15" fill="#fcf0c6"/>
+    </defs>
+    <g class="sun">
+      <path fill="url(#sunSky)" d="M0 0H1600V900H0Z"/>
+      <circle cx="1375" cy="175" r="106" fill="#fff4cf"/>
+      <g fill="#fffae4" opacity=".63">
+        <path d="M-45 160Q-22 114 32 127C56 28 191 41 200 127Q255 115 279 160Z"/>
+        <path d="M1272 219Q1293 191 1348 192C1386 132 1489 147 1500 197L1630 219Z"/>
+      </g>
+      <path fill="#ef975c" d="M0 635C316 604 385 883 876 753S1398 632 1600 696V900H0Z"/>
+      <path fill="#cf633d" d="M0 761C342 677 640 797 975 829S1375 669 1600 626V900H0Z"/>
+      <path fill="#773e36" d="M0 738Q238 848 595 859T1176 900H0ZM1210 900Q1440 741 1600 741V900Z"/>
+    </g>
+    <g class="night">
+      <path fill="url(#nightSky)" d="M0 0H1600V900H0Z"/>
+      <path fill="#fff0bd" d="M1420 68a104 104 0 1 0 75 171A113 113 0 0 1 1420 68"/>
+      <g xmlns:xlink="http://www.w3.org/1999/xlink">
+        <use xlink:href="#spark" x="173" y="149"/><use xlink:href="#spark" x="319" y="77"/>
+        <use xlink:href="#spark" x="1204" y="118"/><use xlink:href="#spark" x="1482" y="354"/>
+        <use xlink:href="#spark" x="96" y="456"/><use xlink:href="#spark" x="471" y="697"/>
+      </g>
+      <path fill="#ebddff" stroke="#ebddff" stroke-width="6" stroke-linecap="round" d="M216 290h1M89 187h1M1451 561h1M1507 83h1M264 632h1M959 91h1M1253 674h1M1075 161h1M567 126h1M512 52h1M1357 357h1M118 565h1"/>
+      <path fill="#353567" d="M0 670L161 583L379 734L508 701L810 809L1070 690L1154 725L1390 599L1600 741V900H0Z"/>
+      <path fill="#22254b" d="M0 665L294 800L599 751L883 811L1228 760L1600 593V900H0Z"/>
+      <path fill="#10172e" d="M0 730L373 833L740 864L1200 799L1320 827L1600 707V900H0Z"/>
+    </g>
+    <g class="mint">
+      <path fill="#dbf1e8" d="M0 0H1600V900H0Z"/>
+      <circle cx="1568" cy="856" r="318" fill="#b4e5d4"/>
+      <circle cx="1568" cy="856" r="215" fill="#78c7b2"/>
+      <circle cx="1568" cy="856" r="112" fill="#25887d"/>
+      <path fill="#25887d" d="M0 0H345V29H0Z"/>
+      <path fill="url(#dots)" d="M0 40H222V226H0ZM1256 0H1600V133H1256Z"/>
+      <path stroke="#25887d" stroke-width="8" d="M101 782h123m14 0h23"/>
+    </g>
+    <g class="alert">
+      <path fill="url(#alertSky)" d="M0 0H1600V900H0Z"/>
+      <g stroke="#ffcf98" fill="none" stroke-width="4" opacity=".86">
+        <path d="M60 210V60H210M1390 60H1540V210M60 690V840H210M1390 840H1540V690"/>
+      </g>
+      <path fill="#fff2ce" d="M800 97L741 197H859Z"/>
+      <path stroke="#b62b39" stroke-width="10" stroke-linecap="round" d="M800 137v24m0 17v1"/>
+    </g>
+  </svg>
+  <div class="boardCopy"><div class="boardText" dir="auto"></div></div>
+</div>

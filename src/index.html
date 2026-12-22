@@ -41,8 +41,8 @@
       <button id="leave">断开连接</button>
     </div>
     <section id="favorites" class="bar" aria-label="网址快捷栏">
-      <button id="openWeb" aria-label="添加网址" title="推送或收藏网址" aria-haspopup="dialog">
-        <i data-icon="plus"></i><span>推送或收藏网址</span>
+      <button id="openWeb" aria-label="推送网址或文字" title="推送网址或文字" aria-haspopup="dialog">
+        <i data-icon="plus"></i><span>推送网址或文字</span>
       </button>
       <div id="shortcuts" aria-label="点图标推送到电视"></div>
       <button id="manageFavorites" hidden>管理</button>
@@ -130,14 +130,38 @@
 <dialog id="webDialog" aria-labelledby="webTitle">
   <form id="webForm" autocomplete="off" novalidate>
     <div class="bar">
-      <h2 id="webTitle">添加网址</h2>
+      <h2 id="webTitle">推送到电视</h2>
       <div class="spacer"></div>
       <button type="button" class="subtle" id="closeWeb" aria-label="关闭"><i data-icon="close"></i></button>
     </div>
-    <div class="field">
+    <div class="bar pushModes">
+      <button type="button" id="urlMode" aria-pressed="true">网址</button>
+      <button type="button" id="textMode" aria-pressed="false">文字提示</button>
+    </div>
+    <div id="urlField" class="field">
       <i data-icon="link"></i>
       <input id="webUrl" aria-label="网址" placeholder="https://example.com/" type="url" inputmode="url" enterkeyhint="send" autocapitalize="off" spellcheck="false" autofocus>
     </div>
+    <section id="textPanel" hidden>
+      <div id="noticePreview"><!-- BOARD --></div>
+      <div id="themeOptions" aria-label="提示模板">
+        <button type="button" data-theme="sun" aria-pressed="true">暖阳</button>
+        <button type="button" data-theme="night" aria-pressed="false">星夜</button>
+        <button type="button" data-theme="mint" aria-pressed="false">清新</button>
+        <button type="button" data-theme="alert" aria-pressed="false">醒目</button>
+      </div>
+      <label for="messageText">提示文字 <small id="messageCount">0 / 120</small></label>
+      <textarea id="messageText" rows="3" maxlength="120" placeholder="例如，晚饭好啦，来吃饭吧！"></textarea>
+      <p id="targetHint"></p>
+      <details id="noticeSettings">
+        <summary id="hostSummary">设置模板页地址</summary>
+        <div class="bar">
+          <div class="field"><input id="noticeHost" type="url" placeholder="https://…/index.html" aria-label="模板页面地址" spellcheck="false" autocapitalize="off"></div>
+          <button type="button" id="saveHost">保存</button>
+        </div>
+        <p><a download="index.html" href="/notice/download">下载模板</a>，部署到电视能访问的网站。地址仅保存在本浏览器。</p>
+      </details>
+    </section>
     <p id="webStatus" role="status"></p>
     <div class="bar webActions">
       <button type="button" id="addFavorite">加入收藏</button>

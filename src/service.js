@@ -19,6 +19,13 @@
   for (const name of Object.keys($request.headers)) h[name.toLowerCase()] = $request.headers[name];
   if (!match || (h.host && !/^sony-bravia\.surge(?::80)?$/i.test(h.host))) return fail(403,'域名错误');
   if (match[1] === '/' && $request.method === 'GET') return respond(200,page,true);
+  if (['/notice','/notice/download'].includes(match[1]) && $request.method === 'GET') {
+    // The self-contained display page has its own CSP and never receives the TV key.
+    headers['Content-Security-Policy']="default-src 'none'; script-src 'sha256-BOARD_HASH'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+    headers['Referrer-Policy']='no-referrer';
+    if(match[1]==='/notice/download')headers['Content-Disposition']='attachment; filename="index.html"';
+    return respond(200,/*NOTICE*/'',true);
+  }
   if (match[1] !== '/api') return fail(404,'未找到该路径');
   if ($request.method !== 'POST') return fail(405,'仅支持 POST');
   if (h.origin !== 'http://sony-bravia.surge' || h['x-bravia'] !== '1' ||
