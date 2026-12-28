@@ -47,6 +47,8 @@
     current: ['avContent','getPlayingContentInfo'],
     inputs: ['avContent','getCurrentExternalInputsStatus'],
     apps: ['appControl','getApplicationList'],
+    keyboard: ['appControl','getApplicationStatusList'],
+    setText: ['appControl','setTextForm',value],
     keys: ['system','getRemoteControllerInfo'],
     setPower: ['system','setPowerStatus',{status:value}],
     setMute: ['audio','setAudioMute',{status:value}],
@@ -61,6 +63,9 @@
   if (['setPower','setMute'].includes(action) && typeof value !== 'boolean') return fail(400,'需要开关值');
   if (action === 'setVolume' && !(Number.isInteger(value) && value >= 0 && value <= 100))
     return fail(400,'音量须为 0 至 100 的整数');
+  if (action === 'setText' && (typeof value !== 'string' || !value.trim() ||
+      value.length > 1024 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value)))
+    return fail(400,'请填写有效文本，最多 1024 个字符');
   if (['launch','input'].includes(action) && (typeof value !== 'string' ||
       !/^[^\x00-\x1f\x7f]{1,2048}$/.test(value) || (action === 'input' && !/^extInputs?:/.test(value))))
     return fail(400,'无效的电视资源');
@@ -92,7 +97,7 @@
       '</IRCCCode></u:X_SendIRCC></s:Body></s:Envelope>';
   }
 
-  function send(endpoint) {
+  function send(endpoint,version='1.0') {
     options.url = 'http://' + req.ip + '/sony/' + endpoint;
     $httpClient.post(options, (err,res,data) => {
       const status = res && res.status;
@@ -109,6 +114,16 @@
       if (packet && Array.isArray(packet.error)) {
         const code = Number(packet.error[0]);
         if (code === 403 || /forbidden|authenticat|unauthorized/i.test(packet.error[1])) return fail(403,authError);
+        if (action === 'setText') {
+          // Never repeat a write after a timeout or ambiguous result.
+          if (code === 14 && version === '1.0') {
+            options.body=JSON.stringify({method,id:2,params:[{text:value,encKey:''}],version:'1.1'});
+            return send(endpoint,'1.1');
+          }
+          if (code === 7) return fail(409,'电视键盘未激活。请在电视上选中输入框，调出系统键盘后重试。');
+          if ([12,14,15].includes(code)) return fail(502,'电视或当前输入法不支持远程文字输入（' + code + '）');
+          if (code === 40003) return fail(409,'电视正在处理上次输入，请稍后再试。');
+        }
         if (method === 'setActiveApp') {
           if (code === 41400) return fail(409,'电视正在处理上一次请求，请稍后再试（41400）');
           if (code === 41401) return fail(502,'启动失败，请关闭电视上正在运行的应用后重试（41401）');
@@ -120,6 +135,16 @@
         return fail(502,'电视拒绝操作，错误码 ' + code);
       }
       if (!packet || !Array.isArray(packet.result)) return fail(502,'响应格式异常，请确认 IP 对应 BRAVIA 电视');
+      if (action === 'keyboard') {
+        const list=packet.result[0];
+        const input=Array.isArray(list) && list.find(item=>item && item.name==='textInput');
+        return respond(200,{result:[input && ['on','off'].includes(input.status)?input.status:'unknown']});
+      }
+      if (action === 'setText') {
+        if (packet.result.length && !(packet.result.length===1 && packet.result[0]===0))
+          return fail(502,'未能确认输入结果，请先查看电视上的内容。');
+        return respond(200,{result:[]});
+      }
       if (action === 'power' && (!packet.result[0] || typeof packet.result[0].status !== 'string'))
         return fail(502,'未能读取电视电源状态');
       respond(200,{result:packet.result});

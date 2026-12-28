@@ -1,6 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const paths = {
+  keyboard:'M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2M6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M8 15h8',
   edit:'M4 16 17 3a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4',
   close:'M6 6l12 12M18 6 6 18',
   globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',
@@ -125,6 +126,8 @@ function simulate(s,action,value){
     case 'power':return [{status:d.on?'active':'standby'}];
     case 'model':return [{modelName:'BRAVIA XR'}];
     case 'audio':return [[{target:'speaker',volume:d.volume,mute:d.mute}]];
+    case 'keyboard':return ['on'];
+    case 'setText':return [];
     case 'current':return [d.current];
     case 'keys':return [{},keyButtons.map(b=>({name:b.dataset.key,value:b.dataset.key}))];
     case 'inputs':return [[1,2,3,4].map(n=>({title:'HDMI '+n,label:['游戏主机','机顶盒','',''][n-1],uri:'extInput:hdmi?port='+n,connection:n<=2}))];
@@ -165,6 +168,7 @@ function paint(s){
   keyButtons.forEach(b=>b.disabled=!on || !s.keys.has(b.dataset.key));
   $('keyInfo').textContent=!on || s.keys.size?'':s.keyError || '正在读取遥控按键…';
   $('refresh').disabled=s.busy;
+  $('openKeyboard').disabled=!on || s.busy;
   $('pushUrl').disabled=!on || s.busy;
   $('webUrl').disabled=!!s.sendingUrl;
   syncNoticeControls(s);
@@ -307,6 +311,89 @@ $('refresh').onclick=()=>refresh(active);
 $('apps').onclick=()=>loadList(active,'apps');
 $('inputs').onclick=()=>loadList(active,'inputs');
 $('search').oninput=()=>renderList(active);
+
+// Text goes to the focused TV field. Do not read its contents or press OK.
+const keyboardDialog=$('keyboardDialog'),keyboardText=$('keyboardText');
+let keyboardCheck=0,typingBusy=false;
+function updateTyping(){
+  $('keyboardCount').textContent=keyboardText.value.length+' / 1024';
+  $('sendKeyboard').disabled=typingBusy || !keyboardText.value.trim();
+  $('sendKeyboard').querySelector('span').textContent=typingBusy?'正在发送…':'发送到输入框';
+  keyboardText.readOnly=typingBusy;
+  $('closeKeyboard').disabled=typingBusy;
+  $('clearKeyboard').disabled=typingBusy || !keyboardText.value;
+  $('checkKeyboard').disabled=typingBusy;
+}
+async function checkKeyboard(){
+  const s=active,token=++keyboardCheck;
+  $('checkKeyboard').classList.remove('ready');
+  $('keyboardStatus').textContent='检测中…';
+  const [status]=await rpc(s,'keyboard').catch(()=>['unknown']);
+  if(token!==keyboardCheck || active!==s || !keyboardDialog.open)return;
+  $('checkKeyboard').classList.toggle('ready',status==='on');
+  $('keyboardStatus').textContent=s.demo?'模拟键盘':status==='on'?'键盘已就绪':
+    status==='off'?'键盘未激活':'状态未知，可尝试发送';
+}
+$('openKeyboard').onclick=()=>{
+  if(!active || active.busy || active.power!=='active')return;
+  $('toast').hidden=true;
+  $('keyboardTarget').textContent=active.demo?'演示模式':active.name || active.ip;
+  $('keyboardError').hidden=true;
+  updateTyping();
+  keyboardDialog.showModal();
+  keyboardText.focus();
+  checkKeyboard();
+};
+$('checkKeyboard').onclick=()=>{
+  $('keyboardError').hidden=true;
+  checkKeyboard();
+};
+$('closeKeyboard').onclick=()=>keyboardDialog.close();
+keyboardDialog.oncancel=event=>{if(typingBusy)event.preventDefault();};
+keyboardDialog.onclose=()=>{
+  ++keyboardCheck;
+  keyboardText.value='';
+};
+keyboardText.oninput=()=>{
+  $('keyboardError').hidden=true;
+  updateTyping();
+};
+keyboardText.onkeydown=event=>{
+  if(event.key==='Enter' && !event.isComposing && (event.metaKey || event.ctrlKey)){
+    event.preventDefault();
+    if(!event.repeat)$('sendKeyboard').click();
+  }
+};
+$('clearKeyboard').onclick=()=>{
+  keyboardText.value='';
+  keyboardText.oninput();
+  keyboardText.focus();
+};
+$('keyboardForm').onsubmit=async event=>{
+  event.preventDefault();
+  const s=active,value=keyboardText.value;
+  if(!s || s.busy || s.power!=='active' || typingBusy || !value.trim())return;
+  typingBusy=true;
+  ++keyboardCheck;
+  $('keyboardError').hidden=true;
+  $('checkKeyboard').classList.remove('ready');
+  $('keyboardStatus').textContent='正在发送…';
+  updateTyping();
+  try{
+    await rpc(s,'setText',value);
+    if(s!==active)return;
+    keyboardDialog.close();
+    notice(s.demo?'演示模式 · 已模拟输入文字':'文字已发送，请在电视上确认');
+  }catch(error){
+    if(s!==active)return;
+    $('keyboardError').textContent=error.message;
+    $('keyboardError').hidden=false;
+    $('keyboardStatus').textContent='刷新状态';
+  }finally{
+    typingBusy=false;
+    updateTyping();
+  }
+};
 
 /*BOARD_JS*/
 function webStatus(message,error=false){

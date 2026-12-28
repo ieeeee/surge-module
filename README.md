@@ -30,6 +30,16 @@ https://raw.githubusercontent.com/ieeeee/surge-module/main/Sony-Bravia.sgmodule
 - 列表中的铅笔按钮可编辑名称、IP 和密钥。更改 IP 后需要重新输入密钥。点「更新并连接」验证后生效。点「移除此电视」可删除本机保存的连接信息，不影响其他电视和收藏。
 - 未勾选保存的设备标为「临时」，可以在当前页面切换。刷新或断开连接后清除所有临时设备。演示模式使用单独的模拟电视。
 
+## 向电视输入框发送文字
+
+1. 在电视上选中搜索框等输入位置，调出系统软键盘。
+2. 在遥控页方向键上方点「键盘」。弹窗会检测电视键盘状态，点右上方的状态文字可以重新检测。
+3. 输入或粘贴文字，点「发送到输入框」。电脑也可按 Ctrl 或 Command 加回车发送。发送后请在电视上确认是否搜索或提交。
+
+这项功能使用 [Sony setTextForm](https://pro-bravia.sony.net/zhs/remote-display-control/rest-api/reference/#article-86475)，与「＋ → 文字提示」的全屏网页相互独立，无需部署网页模板。电视型号、地区、固件和输入法都可能影响支持情况。部分应用使用自绘键盘，不接受系统键盘输入。状态未知时仍可尝试发送。
+
+单次最多 1024 个字符。失败时保留输入以便修改，关闭弹窗或发送成功后清空。「清空」只清除手机草稿。模块不读取电视输入框的现有内容，不保存输入历史。文字使用明文 HTTP 传输，请勿输入密码、验证码等敏感信息。
+
 ## 推送网址到电视
 
 连接已开机的电视后，点快捷栏左侧的「＋」，在弹窗中粘贴完整的 HTTP 或 HTTPS 网址，点「推送到电视」。电视接收请求后弹窗自动收起，发送失败时保留网址供修改或重试。可用 `https://example.com/` 测试。
@@ -89,9 +99,10 @@ https://raw.githubusercontent.com/ieeeee/surge-module/main/Sony-Bravia.sgmodule
 | 扬声器音量和静音 | audio · getVolumeInformation / setAudioVolume / setAudioMute |
 | 当前画面和输入源 | avContent · getPlayingContentInfo / getCurrentExternalInputsStatus / setPlayContent |
 | 应用列表、启动应用、推送网址 | appControl · getApplicationList / setActiveApp |
+| 电视键盘状态、向输入框发送文字 | appControl · getApplicationStatusList / setTextForm |
 | 方向、确认、主页、返回、菜单、媒体按键 | IRCC-IP · X_SendIRCC |
 
-[REST API 参考](https://pro-bravia.sony.net/zhs/remote-display-control/rest-api/reference/)中的调用使用 1.0 版。输入源和应用直接使用设备返回的 URI。[IRCC-IP](https://pro-bravia.sony.net/zhs/remote-display-control/ircc-ip/) 按键使用电视报告的遥控码。各机型支持范围不同，未返回的按键会变灰。应用或输入源加载失败时，可单独点击对应标签重试。
+[REST API 参考](https://pro-bravia.sony.net/zhs/remote-display-control/rest-api/reference/)中的调用默认使用 1.0 版。仅当电视对 setTextForm 明确返回版本不支持（错误码 14）时，改用 1.1 版再试一次。输入源和应用直接使用设备返回的 URI。[IRCC-IP](https://pro-bravia.sony.net/zhs/remote-display-control/ircc-ip/) 按键使用电视报告的遥控码。各机型支持范围不同，未返回的按键会变灰。应用或输入源加载失败时，可单独点击对应标签重试。
 
 - 若电视在待机时仍提供 HTTP 服务，可以直接开机。若已进入深度待机，先用实体遥控器唤醒，再重新连接。模块未实现 Wake-on-LAN。
 - 若状态可读取但控制失败，请检查 PSK 和认证方式。部分只读接口允许匿名读取。连接时会尝试读取当前画面以识别认证失败。

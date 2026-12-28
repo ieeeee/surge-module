@@ -147,3 +147,53 @@ test('report setActiveApp errors without repeating a launch request',()=>{
     else assert.ok(data.error.includes(String(code)));
   }
 });
+
+test('keyboard status checks only textInput and never returns field contents',()=>{
+  for(const status of ['on','off','unknown']){
+    const list=[{name:'webBrowse',status:'on'}];
+    if(status!=='unknown')list.push({name:'textInput',status,text:'private value'});
+    const {requests,response}=run({action:'keyboard'},{},()=>[null,{status:200},JSON.stringify({result:[list]})]);
+    assert.equal(requests.length,1);
+    assert.equal(requests[0].url,'http://'+device.ip+'/sony/appControl');
+    assert.deepEqual(JSON.parse(requests[0].body),{id:1,method:'getApplicationStatusList',version:'1.0',params:[]});
+    assert.deepEqual(JSON.parse(response.body),{result:[status]});
+  }
+});
+
+test('setTextForm preserves literal UTF-8 and does not submit or launch an app',()=>{
+  for(const value of ['  搜索 中文 🎬\nhttps://example.org/?q=a+b&next=%23  ','字'.repeat(1024)]){
+    const {requests,response}=run({action:'setText',value},{},()=>[null,{status:200},'{"result":[0]}']);
+    assert.equal(response.status,200);
+    assert.deepEqual(JSON.parse(response.body),{result:[]});
+    assert.equal(requests.length,1);
+    const [r]=requests;
+    assert.equal(r.url,'http://'+device.ip+'/sony/appControl');
+    assert.equal(r.headers['X-Auth-PSK'],device.psk);
+    assert.deepEqual(JSON.parse(r.body),{id:1,method:'setTextForm',version:'1.0',params:[value]});
+  }
+});
+
+test('text is retried in Sony 1.1 format only on explicit unsupported version',()=>{
+  const value='查找电影';
+  const {requests,response}=run({action:'setText',value},{},r=>[null,{status:200},
+    JSON.parse(r.body).version==='1.0'?'{"error":[14,"Unsupported Version"]}':'{"result":[]}']);
+  assert.equal(requests.length,2);
+  assert.deepEqual(JSON.parse(requests[1].body),{id:2,method:'setTextForm',version:'1.1',params:[{text:value,encKey:''}]});
+  assert.equal(response.status,200);
+  for(const reply of [['timeout'],[null,{status:200},'{"result":[1]}'],[null,{status:403},''],
+    ...[7,12,15,40003].map(code=>[null,{status:200},JSON.stringify({error:[code,value]})])]){
+    const failed=run({action:'setText',value},{},()=>reply);
+    assert.equal(failed.requests.length,1);
+    assert.ok(failed.response.status>=400);
+    assert.ok(!failed.response.body.includes(value));
+    if(reply[2]?.includes('[7,'))assert.match(failed.response.body,/键盘未激活/);
+  }
+});
+
+test('reject invalid or empty text before contacting the TV',()=>{
+  for(const value of [null,undefined,1,false,'','  ','\n','字'.repeat(1025),'a\x00b']){
+    const {requests,response}=run({action:'setText',value});
+    assert.equal(response.status,400);
+    assert.equal(requests.length,0);
+  }
+});

@@ -66,6 +66,7 @@
           <button data-key="Back" aria-label="返回"><i data-icon="back"></i>返回</button>
           <button data-key="Home" aria-label="主页"><i data-icon="home"></i>主页</button>
           <button data-key="Options" aria-label="菜单"><i data-icon="menu"></i>菜单</button>
+          <button id="openKeyboard" aria-label="键盘" aria-haspopup="dialog" disabled><i data-icon="keyboard"></i>键盘</button>
         </div>
         <div class="pad">
           <button data-key="Up" aria-label="上"><i data-icon="up"></i></button>
@@ -126,6 +127,28 @@
   </ol>
   <p>仅在可信网络使用。电视通过 HTTP 明文通信，深度待机时可能需要用实体遥控器开机。</p>
   <button id="close" class="primary">知道了</button>
+</dialog>
+<dialog id="keyboardDialog" aria-labelledby="keyboardTitle">
+  <form id="keyboardForm" autocomplete="off">
+    <div class="bar">
+      <h2 id="keyboardTitle">电视键盘</h2>
+      <div class="spacer"></div>
+      <button type="button" class="subtle" id="closeKeyboard" aria-label="关闭"><i data-icon="close"></i></button>
+    </div>
+    <div class="bar keyboardState">
+      <span id="keyboardTarget"></span>
+      <span class="spacer"></span>
+      <button type="button" id="checkKeyboard" aria-label="刷新键盘状态"><i data-icon="refresh"></i><span id="keyboardStatus" role="status"></span></button>
+    </div>
+    <label for="keyboardText">输入内容 <small id="keyboardCount">0 / 1024</small></label>
+    <textarea id="keyboardText" maxlength="1024" rows="4" placeholder="输入或粘贴搜索词、网址等" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus></textarea>
+    <p>请先在电视上调出系统键盘。文字通过 HTTP 明文发送，请勿输入密码或验证码。</p>
+    <p class="error" id="keyboardError" role="alert" hidden></p>
+    <div class="bar webActions">
+      <button type="button" id="clearKeyboard">清空</button>
+      <button id="sendKeyboard" class="primary" disabled><i data-icon="send"></i><span>发送到输入框</span></button>
+    </div>
+  </form>
 </dialog>
 <dialog id="webDialog" aria-labelledby="webTitle">
   <form id="webForm" autocomplete="off" novalidate>

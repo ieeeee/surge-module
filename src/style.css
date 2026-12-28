@@ -92,7 +92,16 @@ li{margin-top:12px}
 #webUrl{font-size:16px}
 .webActions{margin-top:18px}
 .webActions button{min-height:48px;white-space:nowrap}
-#pushUrl{margin:0;flex:1}
+#pushUrl,#sendKeyboard{margin:0;flex:1}
+#keyboardDialog{padding:22px;width:min(92vw,460px);max-width:none;max-height:90vh}
+.keyboardState{margin-top:8px;color:var(--muted);font-size:14px}
+#keyboardTarget{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#checkKeyboard{border:0;background:transparent;padding:0 2px;white-space:nowrap;color:var(--accent);font-size:13px;flex-shrink:0}
+#checkKeyboard svg{width:16px;height:16px}
+#checkKeyboard.ready{color:#81dfb8}
+#keyboardForm label{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+#keyboardForm p{font-size:13px}
+#openKeyboard{color:var(--accent);border-color:#ffb18c44;background:#ffb18c0d}
 #webStatus:empty{display:none}
 #webStatus,#saveRecent{overflow-wrap:anywhere}
 #saveRecent{max-width:100%;color:var(--accent)}
@@ -222,8 +231,12 @@ li{margin-top:12px}
 #themeOptions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
 #themeOptions button{font-size:14px;padding:0;min-height:38px}
 #textPanel label{display:flex;justify-content:space-between;margin:14px 0 6px}
-#messageText{display:block;background:#111116;border:1px solid #ffffff21;border-radius:12px;width:100%;padding:10px 12px;color:inherit;resize:vertical;font:inherit;font-size:16px;line-height:1.4}
-#messageText:focus{outline:1px solid var(--accent)}
+#messageText,#keyboardText{display:block;background:#111116;border:1px solid #ffffff21;border-radius:12px;width:100%;padding:10px 12px;color:inherit;resize:vertical;font:inherit;font-size:16px;line-height:1.4}
+#messageText:focus,#keyboardText:focus{outline:1px solid var(--accent)}
+@media(max-width:370px){
+  .remote>.buttons:first-child button{flex-direction:column;gap:3px;min-height:58px;font-size:12px}
+  #keyboardDialog{padding:16px}
+}
 #textPanel p,#noticeSettings{font-size:13px;overflow-wrap:anywhere}
 #noticeSettings{margin-top:10px}
 #noticeSettings summary,#noticeSettings a{cursor:pointer;color:var(--accent)}
