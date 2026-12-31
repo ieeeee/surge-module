@@ -5,24 +5,33 @@ let panelKey = '';
 let sessionHandle = '';
 const adminMode = document.documentElement.dataset.auth === 'admin';
 const viaSurge = adminMode || document.documentElement.dataset.auth === 'module';
+const needsKey = document.documentElement.dataset.panelKey === 'required';
 async function request(action, data) {
+  const panelRequest = viaSurge || action === 'verify';
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), action === 'unlock' ? 29000 : 12500);
   try {
     const options = { signal: controller.signal, cache: 'no-store', redirect: 'error', credentials: 'same-origin' };
-    if (viaSurge) {
-      Object.assign(options, { credentials: 'omit', method: 'POST', headers: { 'Content-Type': 'application/json', 'X-__HEADER__-Panel': panelKey }, body: JSON.stringify({ action, data, handle: sessionHandle }) });
+    if (panelRequest) {
+      Object.assign(options, { credentials: 'omit', method: 'POST', headers: { 'Content-Type': 'application/json', 'X-__HEADER__-Panel': needsKey ? panelKey : '1' }, body: JSON.stringify({ action, data, handle: sessionHandle }) });
     } else if (action === 'apply') {
       Object.assign(options, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: buildForm(data) });
     }
-    const res = await fetch(viaSurge ? '/__SLUG__/api' : routes[action], options);
+    const res = await fetch(panelRequest ? '/__SLUG__/api' : routes[action], options);
+    if (panelRequest && res.status === 403) {
+      if (needsKey) panelKey = '';
+      throw Error(needsKey ? '面板访问码不正确，请检查 panel_key。' : '面板请求被拒绝，请重新打开面板。');
+    }
+    if (action === 'verify') {
+      if (!res.ok || await res.text() !== 'verified') throw Error('面板验证失败，请检查模块参数。');
+      return;
+    }
     if (adminMode) {
-      if (res.status === 403) throw Error('面板访问码不正确，请检查 panel_key。');
       const result = await res.json();
       if (!res.ok) throw Error(result.error || '管理员会话不可用，请检查模块参数。');
       return result;
     }
-    if (!res.ok) throw Error(viaSurge ? '请检查面板访问码、会话令牌和路由器连接' : '无法访问路由器，请检查登录状态');
+    if (!res.ok) throw Error(viaSurge ? '请检查会话令牌和路由器连接' : '无法访问路由器，请检查登录状态');
     return await res.text();
   } catch (error) {
     if (error.name === 'AbortError' || error instanceof TypeError) throw Error('路由器连接失败，请检查网络与登录状态');
@@ -121,30 +130,31 @@ function render() {
       <button class="primary" id="add">${icon('add')}添加设备</button></div>
     <section class="rows">${devices.map(row).join('') || '<p class="empty">还没有受控设备，点「添加设备」开始设置。</p>'}</section>
     <footer><span>时间以路由器为准 · 切换模式立即保存</span><span>${adminMode ? '管理员会话' : viaSurge ? '模块会话' : '浏览器会话'} · ${escapeHTML(location.hostname)}
-    ${viaSurge ? '<button id="lock">锁定面板</button>' : ''}</span></footer>`;
+    ${needsKey ? '<button id="lock">锁定面板</button>' : ''}</span></footer>`;
 }
-async function refresh(unlock = false) {
+function showUnlock() {
+  root.innerHTML = '<section class="empty"><h2>解锁家长控制</h2><p>请输入 Surge 模块中设置的面板访问码。</p><input aria-label="面板访问码" id="key" type="password" autocomplete="off" placeholder="面板访问码"><button id="unlock" class="primary">解锁</button></section>';
+  $('#unlock').onclick = () => {
+    if (busy) return;
+    panelKey = $('#key').value.trim();
+    if (!/^[a-zA-Z0-9_-]{12,128}$/.test(panelKey)) {
+      panelKey = '';
+      return toast('请填写模块中设置的 12 至 128 位面板访问码');
+    }
+    $('#key').value = '';
+    return refresh();
+  };
+  $('#key').onkeydown = e => { if (e.key === 'Enter') $('#unlock').click(); };
+}
+async function refresh() {
   if (busy) return;
-  if (viaSurge && !panelKey) {
-    root.innerHTML = `<section class="empty"><h2>解锁家长控制</h2><p>请输入 Surge 模块中独立设置的面板访问码。<br>${adminMode ? '解锁时将用模块中的管理员账号登录路由器。' : '解锁后将使用模块中的会话令牌。'}</p><input aria-label="面板访问码" id="key" type="password" autocomplete="off" placeholder="面板访问码"><button id="unlock" class="primary">解锁</button></section>`;
-    $('#unlock').onclick = () => {
-      if (busy) return;
-      panelKey = $('#key').value.trim();
-      if (!/^[a-zA-Z0-9_-]{12,128}$/.test(panelKey)) {
-        panelKey = '';
-        return toast('请填写模块中设置的 12 至 128 位面板访问码');
-      }
-      $('#key').value = '';
-      refresh(true);
-    };
-    $('#key').onkeydown = e => { if (e.key === 'Enter') $('#unlock').click(); };
-    return;
-  }
+  if (needsKey && !panelKey) return showUnlock();
   lock(true);
   toast('');
   try {
-    if (adminMode && unlock === true) {
-      $('#unlock').textContent = '登录中…';
+    if (needsKey && !viaSurge) await request('verify');
+    if (adminMode && !sessionHandle) {
+      if ($('#unlock')) $('#unlock').textContent = '登录中…';
       const result = await request('unlock');
       sessionHandle = result.handle;
       state = validate(result.state);
@@ -162,12 +172,17 @@ async function refresh(unlock = false) {
     }).catch(() => {});
   } catch (err) {
     state = null;
-    panelKey = '';
     sessionHandle = '';
+    if (needsKey && !panelKey) {
+      showUnlock();
+      toast(err.message);
+      return;
+    }
+    if (viaSurge) panelKey = '';
     root.innerHTML = `<section class="empty"><h2>暂时无法读取时间安排</h2><p>${escapeHTML(err.message)}</p>
-      <p>${adminMode ? '请确认 Surge 模块中的账号、密码和面板访问码后再解锁。' : viaSurge ? '检查模块参数，或将 asus_token 改回 browser。' : '在同一浏览器中登录路由器，返回本页后会自动重试。'}</p>
+      <p>${adminMode ? '请检查 Surge 模块中的管理员账号和密码。' : viaSurge ? '检查模块参数，或将 asus_token 改回 browser。' : '请在同一浏览器中登录路由器后返回面板。'}</p>
       <a class="primary" href="/ParentalControl.asp" target="_blank" rel="noopener">登录路由器 ${icon('out')}</a>
-      <button id="retry">${viaSurge ? '返回解锁' : '重新读取'}</button></section>`;
+      <button id="retry">${needsKey && !panelKey ? '返回解锁' : '重新读取'}</button></section>`;
     $('#retry').onclick = () => refresh();
   } finally { lock(false); }
 }

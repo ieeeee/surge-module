@@ -71,7 +71,7 @@ test('浏览器与旧参数兼容，管理员模式不暴露账号、密码和�
   assert.match(response.body, /data-auth="admin"/);
   for (const secret of [key, user, password, 'get_Nonce.cgi', 'login_v2.cgi']) assert.ok(!response.body.includes(secret));
   for (const bad of [
-    [host, 'browser', 'off', user, password], [host, 'browser', key, user, 'off'],
+    [host, 'browser', 'short', user, password], [host, 'browser', key, user, 'off'],
     [host, 'browser', key, '', password], [host, 'browser', key, user, key],
     [host, 'browser', key, user, 'url:%XX'], [host, token, key, user, password]
   ]) {

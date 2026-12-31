@@ -30,7 +30,7 @@ test('模块会话与面板访问码不进入页面，默认没有代发接口',
   assert.match(html, /data-auth="module"/);
   for (const value of shared.split('|').slice(1)) assert.ok(!html.includes(value));
   assert.equal(serve({ ...api, args: undefined }).response.status, 404);
-  assert.equal(serve({ ...api, args: host + '|example-test-session|off' }).response.status, 400);
+  assert.equal(serve({ ...api, args: host + '|example-test-session|invalid' }).response.status, 400);
   for (const headers of [{}, { ...api.headers, Origin: 'https://example.org' }, { ...api.headers, 'X-Tuf-Panel': 'wrong' }]) {
     assert.equal(serve({ ...api, headers }).response.status, 403);
   }

@@ -75,7 +75,7 @@ function routerRequest(origin, path, { token, body, json, login } = {}) {
 __LOGIN__
 
 // One session per router. A fresh page has no handle and cannot reuse another tab's session.
-// Only an explicit unlock can start a login. Reads, writes and verification never log in.
+// Only the unlock action starts a login. Reads, writes and verification never log in.
 async function adminRequest({ origin, router, account, action, handle, form }) {
   const storage = '__SLUG__-parents.__PROTOCOL__.' + router;
   const read = () => {
@@ -99,7 +99,7 @@ async function adminRequest({ origin, router, account, action, handle, form }) {
   } else {
     if (session.expires <= Date.now()) { write({}); session = {}; }
     if (!session.token || !session.handle || session.handle !== handle) {
-      throw new PanelError(401, '管理员会话已失效，请重新解锁。');
+      throw new PanelError(401, '管理员会话已失效，请重新打开面板。');
     }
     if (action === 'lock') { write({}); return {}; }
   }
@@ -108,7 +108,7 @@ async function adminRequest({ origin, router, account, action, handle, form }) {
   if ([301, 302, 303, 401, 403].includes(result.status) ||
       (!result.text.includes('name="MULTIFILTER_ALL"') && /Main_Login\.asp|login_authorization/.test(result.text))) {
     if (read().handle === session.handle) write({});
-    throw new PanelError(401, '路由器没有接受当前会话，请重新解锁或检查原页。');
+    throw new PanelError(401, '路由器没有接受当前会话，请重新打开面板或检查原页。');
   }
   if (route === 'apply') return {};
   if (result.status !== 200) throw new PanelError(502, '读取路由器设置失败。');

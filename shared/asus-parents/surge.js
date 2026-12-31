@@ -2,7 +2,8 @@
 (function serve() {
   const request = $request;
   const args = typeof $argument === 'string' ? $argument : '';
-  const [router, value, key, adminUser = '', ...passwordParts] = args.split('|');
+  const [router, value, configuredKey = '', adminUser = '', ...passwordParts] = args.split('|');
+  const key = configuredKey === 'off' ? '' : configuredKey;
   const user = adminUser === 'off' ? '' : adminUser;
   const rawPassword = passwordParts.join('|');
   const password = rawPassword === 'off' ? '' : rawPassword;
@@ -21,7 +22,7 @@
     $done({ response: { status, headers: Object.assign({ 'Content-Type': 'text/plain; charset=utf-8' }, common, extra), body } });
   }
   if (!privateRouter(router)) return respond(400, '请在 Surge 模块中填写路由器的内网 IPv4 地址');
-  if ((token || admin) && !/^[a-zA-Z0-9_-]{12,128}$/.test(key || '')) return respond(400, '请在模块参数中设置独立的 panel_key，使用 12 至 128 位字母、数字、下划线或短横线');
+  if (key && !/^[a-zA-Z0-9_-]{12,128}$/.test(key)) return respond(400, 'panel_key 请使用 12 至 128 位字母、数字、下划线或短横线，或设为 off 关闭面板访问码。');
   let account;
   if (admin) {
     if (token) return respond(400, '使用管理员账号时请将 asus_token 改回 browser。');
@@ -37,13 +38,20 @@
   if (!url.startsWith(root)) return $done({});
   if (url === root && request.method === 'GET') {
     const html = __HTML__;
-    return respond(200, html.replace('__AUTH__', admin ? 'admin' : token ? 'module' : 'browser'), { 'Content-Type': 'text/html; charset=utf-8' });
+    const page = html.replace('__AUTH__', admin ? 'admin' : token ? 'module' : 'browser')
+      .replace('__PANEL_KEY__', key ? 'required' : 'off');
+    return respond(200, page, { 'Content-Type': 'text/html; charset=utf-8' });
   }
-  if (url !== root + 'api' || !(token || admin)) return respond(404, 'Not found');
-  if (request.method !== 'POST' || headers.origin !== ORIGIN || headers['x-__SLUG__-panel'] !== key ||
+  if (url !== root + 'api' || !(token || admin || key)) return respond(404, 'Not found');
+  // Without a key the header is only a same-origin panel marker, not a credential.
+  if (request.method !== 'POST' || headers.origin !== ORIGIN || headers['x-__SLUG__-panel'] !== (key || '1') ||
       !/^application\/json(?:;|$)/i.test(headers['content-type'] || '')) return respond(403, 'Forbidden');
   try {
     const { action, data, handle } = JSON.parse(request.body);
+    if (!token && !admin) {
+      // Browser sessions keep their own router cookies. Only verify the panel code here.
+      return action === 'verify' ? respond(200, 'verified') : respond(404, 'Not found');
+    }
     if (admin) {
       if (!['unlock', 'lock', 'state', 'clients', 'apply'].includes(action)) return respond(400, '无效操作');
       const form = action === 'apply' ? buildForm(data) : undefined;
