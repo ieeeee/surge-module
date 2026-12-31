@@ -1,7 +1,8 @@
-import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {copyFileSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {Script} from 'node:vm';
-const read = file => readFileSync('src/' + file, 'utf8').replaceAll('\r\n','\n');
+const local = path => new URL(path, import.meta.url);
+const read = file => readFileSync(local('src/' + file), 'utf8').replaceAll('\r\n','\n');
 const hash = text => createHash('sha256').update(text).digest('base64');
 const board = read('board.html');
 const boardJs = read('board.js');
@@ -24,6 +25,12 @@ const code = read('service.js').replace('BOARD_HASH',hash(runtime)).replace('JS_
 new Script(runtime);
 new Script(js);
 new Script(code);
-mkdirSync('docs',{recursive:true});
-writeFileSync('docs/index.html',notice);
-writeFileSync('sony-bravia.js', code);
+mkdirSync(local('docs'), {recursive:true});
+writeFileSync(local('docs/index.html'), notice);
+writeFileSync(local('sony-bravia.js'), code);
+
+// 保留旧版安装和模板下载使用的仓库根目录地址。
+mkdirSync(local('../docs'), {recursive:true});
+for (const file of ['Sony-Bravia.sgmodule', 'sony-bravia.js', 'docs/index.html']) {
+  copyFileSync(local(file), local('../' + file));
+}

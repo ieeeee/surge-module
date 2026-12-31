@@ -3,7 +3,7 @@
 #!version=1.7.0
 
 [Script]
-Sony BRAVIA Web = type=http-request, pattern=^http://sony-bravia\.surge(?::80)?/, requires-body=true, max-size=8192, timeout=12, engine=jsc, script-path=https://raw.githubusercontent.com/ieeeee/surge-module/main/sony-bravia.js
+Sony BRAVIA Web = type=http-request, pattern=^http://sony-bravia\.surge(?::80)?/, requires-body=true, max-size=8192, timeout=12, engine=jsc, script-path=https://raw.githubusercontent.com/ieeeee/surge-module/main/sony-bravia/sony-bravia.js
 
 [Rule]
 DOMAIN,sony-bravia.surge,REJECT

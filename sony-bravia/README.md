@@ -5,11 +5,11 @@
 ## 在手机上安装
 
 1. 在 Surge 的模块管理页面选择通过 URL 安装，粘贴下方模块地址。
-2. 启用「Sony BRAVIA」模块和脚本功能，等待 Surge 下载 [sony-bravia.js](https://raw.githubusercontent.com/ieeeee/surge-module/main/sony-bravia.js)。
+2. 启用「Sony BRAVIA」模块和脚本功能，等待 Surge 下载 [sony-bravia.js](https://raw.githubusercontent.com/ieeeee/surge-module/main/sony-bravia/sony-bravia.js)。
 3. 让手机连接电视所在的局域网，在 Safari 打开 [http://sony-bravia.surge/](http://sony-bravia.surge/)。
 
 ```text
-https://raw.githubusercontent.com/ieeeee/surge-module/main/Sony-Bravia.sgmodule
+https://raw.githubusercontent.com/ieeeee/surge-module/main/sony-bravia/Sony-Bravia.sgmodule
 ```
 
 远程安装要求手机能匿名下载模块和脚本。若仓库为私有或链接返回 404，可在已登录 GitHub 的设备上下载仓库，将模块内的 `script-path` 改为 `sony-bravia.js`，再把模块和 JS 一起放到 Surge 当前配置文件所在目录，启用本地模块。请勿在模块 URL 中写入 GitHub 访问令牌。
@@ -56,11 +56,11 @@ https://raw.githubusercontent.com/ieeeee/surge-module/main/Sony-Bravia.sgmodule
 
 ### 从 1.6.0 升级
 
-请同时更新自托管的 HTML 文件。用新版 [docs/index.html](https://raw.githubusercontent.com/ieeeee/surge-module/main/docs/index.html) 覆盖原有网页，保留原文件名和地址。仅更新 Surge 脚本无法修复电视端旧页面的字号。若电视仍缓存旧文件，可在模板地址末尾加 `?v=1.6.1` 后保存。
+请同时更新自托管的 HTML 文件。用新版 [docs/index.html](https://raw.githubusercontent.com/ieeeee/surge-module/main/sony-bravia/docs/index.html) 覆盖原有网页，保留原文件名和地址。仅更新 Surge 脚本无法修复电视端旧页面的字号。若电视仍缓存旧文件，可在模板地址末尾加 `?v=1.6.1` 后保存。
 
 ### 首次设置
 
-1. [下载 index.html](https://raw.githubusercontent.com/ieeeee/surge-module/main/docs/index.html)，也可在控制页「＋ → 文字提示 → 设置模板页地址」中点「下载模板」。四种样式、图形和脚本都在同一文件里。
+1. [下载 index.html](https://raw.githubusercontent.com/ieeeee/surge-module/main/sony-bravia/docs/index.html)，也可在控制页「＋ → 文字提示 → 设置模板页地址」中点「下载模板」。四种样式、图形和脚本都在同一文件里。
 2. 将文件原样放到电视可访问的网站，例如 `https://example.org/tv/index.html`。可自行改文件名。请让服务器按 `text/html; charset=utf-8` 返回，不要改写内联脚本或注入统计代码。GitHub Raw 仅用于下载文件。部署时可参考 [Sony HTML5 应用启动说明](https://pro-bravia.sony.net/zhs/software-solutions/building-html5-apps/running/)。
 3. 用浏览器访问该地址，确认显示「请从遥控页发送提示文字」。在地址末尾加上 `#night/Hello` 应看到星夜背景和 Hello。
 4. 在控制页点「＋ → 文字提示」，展开「设置模板页地址」，填写不含 `#` 的完整网页地址并保存。地址保存在当前浏览器，各电视共用。清空后再点「保存」即可删除。演示模式无需部署即可预览。
@@ -116,6 +116,8 @@ https://raw.githubusercontent.com/ieeeee/surge-module/main/Sony-Bravia.sgmodule
 
 ## 开发
 
-项目根目录运行 `node build.mjs` 重新生成 `sony-bravia.js` 和独立的 `docs/index.html`，再运行 `node --test` 检查接口映射、请求校验、错误处理和页面内容安全策略。构建与单元测试只使用 Node.js 内置模块。修改网页样式或脚本后需重新构建以更新内容安全策略中的哈希值。
+在 `sony-bravia/` 目录运行 `node build.mjs`，也可在仓库根目录运行 `node sony-bravia/build.mjs`。构建会生成本目录的 `sony-bravia.js` 和独立的 `docs/index.html`，并将这两个文件和 `Sony-Bravia.sgmodule` 同步到仓库根目录的对应位置，供旧安装继续更新。请在本目录维护模块和源码，根目录的兼容副本会在每次构建时被覆盖。
+
+在 `sony-bravia/` 目录运行 `node --test` 检查接口映射、请求校验、错误处理和页面内容安全策略。构建与单元测试只使用 Node.js 内置模块。修改网页样式或脚本后需重新构建以更新内容安全策略中的哈希值。
 
 自动化接口测试使用模拟电视响应。文字提示另在 KD-43X8500F 的 Web App Runtime（Chromium 71，1920 × 1080）上验证过排版，涵盖四个主题、长文和手动换行。
