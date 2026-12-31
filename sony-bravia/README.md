@@ -1,5 +1,7 @@
 # Sony BRAVIA 遥控器 · Surge 模块
 
+**模块类型**　电视遥控 · 网页遥控器（`http-request`）
+
 在使用 Surge 代理的浏览器里打开 [http://sony-bravia.surge/](http://sony-bravia.surge/)。浏览器通过 Surge 的 HTTP 请求脚本获取网页，Surge 直接访问电视。无需独立 Web 服务器、外部域名解析、证书或 MITM。
 
 ## 在手机上安装
