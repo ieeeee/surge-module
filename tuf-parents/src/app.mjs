@@ -2,19 +2,27 @@ import { parseRouter, routes, buildForm, commitChange, listClients, normalizeMac
 import { parseSchedule, encodeSchedule, dayLabel } from './schedule.mjs';
 
 let panelKey = '';
-const useToken = document.documentElement.dataset.auth === 'module';
+let sessionHandle = '';
+const adminMode = document.documentElement.dataset.auth === 'admin';
+const viaSurge = adminMode || document.documentElement.dataset.auth === 'module';
 async function request(action, data) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12500);
+  const timer = setTimeout(() => controller.abort(), action === 'unlock' ? 29000 : 12500);
   try {
     const options = { signal: controller.signal, cache: 'no-store', redirect: 'error', credentials: 'same-origin' };
-    if (useToken) {
-      Object.assign(options, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tuf-Panel': panelKey }, body: JSON.stringify({ action, data }) });
+    if (viaSurge) {
+      Object.assign(options, { credentials: 'omit', method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tuf-Panel': panelKey }, body: JSON.stringify({ action, data, handle: sessionHandle }) });
     } else if (action === 'apply') {
       Object.assign(options, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: buildForm(data) });
     }
-    const res = await fetch(useToken ? '/tuf/api' : routes[action], options);
-    if (!res.ok) throw Error(useToken ? '请检查面板访问码、会话令牌和路由器连接' : '无法访问路由器，请检查登录状态');
+    const res = await fetch(viaSurge ? '/tuf/api' : routes[action], options);
+    if (adminMode) {
+      if (res.status === 403) throw Error('面板访问码不正确，请检查 panel_key。');
+      const result = await res.json();
+      if (!res.ok) throw Error(result.error || '管理员会话不可用，请检查模块参数。');
+      return result;
+    }
+    if (!res.ok) throw Error(viaSurge ? '请检查面板访问码、会话令牌和路由器连接' : '无法访问路由器，请检查登录状态');
     return await res.text();
   } catch (error) {
     if (error.name === 'AbortError' || error instanceof TypeError) throw Error('路由器连接失败，请检查网络与登录状态');
@@ -22,8 +30,14 @@ async function request(action, data) {
   } finally { clearTimeout(timer); }
 }
 
-async function readState() { return parseRouter(await request('state')); }
-async function readClients() { return listClients(JSON.parse(await request('clients'))); }
+async function readState() {
+  const result = await request('state');
+  return adminMode ? validate(result.state) : parseRouter(result);
+}
+async function readClients() {
+  const result = await request('clients');
+  return adminMode ? result.clients : listClients(JSON.parse(result));
+}
 const root = document.querySelector('#app');
 
 const $ = selector => document.querySelector(selector);
@@ -106,20 +120,35 @@ function render() {
     <div class="toolbar"><h2>受控设备 <span>${devices.length}</span></h2>
       <button class="primary" id="add">${icon('add')}添加设备</button></div>
     <section class="rows">${devices.map(row).join('') || '<p class="empty">还没有受控设备，点「添加设备」开始设置。</p>'}</section>
-    <footer><span>时间以路由器为准 · 切换模式立即保存</span><span>${useToken ? '模块会话' : '浏览器会话'} · ${escapeHTML(location.hostname)}</span></footer>`;
+    <footer><span>时间以路由器为准 · 切换模式立即保存</span><span>${adminMode ? '管理员会话' : viaSurge ? '模块会话' : '浏览器会话'} · ${escapeHTML(location.hostname)}
+    ${viaSurge ? '<button id="lock">锁定面板</button>' : ''}</span></footer>`;
 }
-async function refresh() {
+async function refresh(unlock = false) {
   if (busy) return;
-  if (useToken && !panelKey) {
-    root.innerHTML = '<section class="empty"><h2>解锁家长控制</h2><p>请输入 Surge 模块中设置的面板访问码。</p><input id="key" type="password" autocomplete="off" placeholder="面板访问码"><button id="unlock" class="primary">解锁</button></section>';
-    $('#unlock').onclick = () => { panelKey = $('#key').value.trim(); if (panelKey) refresh(); };
+  if (viaSurge && !panelKey) {
+    root.innerHTML = `<section class="empty"><h2>解锁家长控制</h2><p>请输入 Surge 模块中独立设置的面板访问码。<br>${adminMode ? '解锁时将用模块中的管理员账号登录路由器。' : '解锁后将使用模块中的会话令牌。'}</p><input aria-label="面板访问码" id="key" type="password" autocomplete="off" placeholder="面板访问码"><button id="unlock" class="primary">解锁</button></section>`;
+    $('#unlock').onclick = () => {
+      if (busy) return;
+      panelKey = $('#key').value.trim();
+      if (!/^[a-zA-Z0-9_-]{12,128}$/.test(panelKey)) {
+        panelKey = '';
+        return toast('请填写模块中设置的 12 至 128 位面板访问码');
+      }
+      $('#key').value = '';
+      refresh(true);
+    };
     $('#key').onkeydown = e => { if (e.key === 'Enter') $('#unlock').click(); };
     return;
   }
   lock(true);
   toast('');
   try {
-    state = await readState();
+    if (adminMode && unlock === true) {
+      $('#unlock').textContent = '登录中…';
+      const result = await request('unlock');
+      sessionHandle = result.handle;
+      state = validate(result.state);
+    } else state = await readState();
     clientsLoaded = false;
     clients = [];
     render();
@@ -134,11 +163,12 @@ async function refresh() {
   } catch (err) {
     state = null;
     panelKey = '';
+    sessionHandle = '';
     root.innerHTML = `<section class="empty"><h2>暂时无法读取时间安排</h2><p>${escapeHTML(err.message)}</p>
-      <p>${useToken ? '检查模块参数，或将 asus_token 改回 browser。' : '在同一浏览器中登录路由器，返回本页后会自动重试。'}</p>
+      <p>${adminMode ? '请确认 Surge 模块中的账号、密码和面板访问码后再解锁。' : viaSurge ? '检查模块参数，或将 asus_token 改回 browser。' : '在同一浏览器中登录路由器，返回本页后会自动重试。'}</p>
       <a class="primary" href="/ParentalControl.asp" target="_blank" rel="noopener">登录路由器 ${icon('out')}</a>
-      <button id="retry">重新读取</button></section>`;
-    $('#retry').onclick = refresh;
+      <button id="retry">${viaSurge ? '返回解锁' : '重新读取'}</button></section>`;
+    $('#retry').onclick = () => refresh();
   } finally { lock(false); }
 }
 function cloneState() { return JSON.parse(JSON.stringify(state)); }
@@ -158,13 +188,22 @@ async function save(next, message) {
     } else toast(err.message);
   } finally { lock(false); }
 }
-$('#refresh').onclick = refresh;
+$('#refresh').onclick = () => refresh();
 window.addEventListener('focus', () => {
-  if (!useToken && $('#retry')) refresh();
+  if (!viaSurge && $('#retry')) refresh();
 });
 root.onclick = e => {
   const btn = e.target.closest('button');
   if (!btn || busy || !state) return;
+  if (btn.id === 'lock') {
+    if (adminMode) request('lock').catch(() => toast('面板已锁定，未确认临时会话是否清除'));
+    state = null;
+    clients = [];
+    panelKey = sessionHandle = '';
+    editor.replaceChildren();
+    editor.updateOptions = editor.onclick = editor.oninput = null;
+    return refresh();
+  }
   if (btn.id === 'master') {
     const next = cloneState();
     next.enabled = !state.enabled;
