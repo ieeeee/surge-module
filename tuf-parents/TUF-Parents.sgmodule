@@ -1,0 +1,11 @@
+#!name=TUF 家长控制
+#!desc=在使用 Surge 的浏览器里打开 http://tuf.surge/ 管理华硕路由器的时间安排。需开启脚本。
+#!version=1.0.0
+#!arguments=router:192.168.50.1,asus_token:browser,panel_key:off
+#!arguments-desc=router 填路由器内网 IPv4。默认用浏览器登录。仅私人代理可选填 asus_token 会话值并设置至少 12 位的独立 panel_key，勿填管理员密码。
+
+[Script]
+TUF Parental Control = type=http-request, pattern=^http://(?:{{{router}}}(?::80)?/tuf(?:/|$)|tuf\.surge(?::80)?/), requires-body=true, max-size=65536, timeout=18, engine=jsc, script-path=https://raw.githubusercontent.com/ieeeee/surge-module/main/tuf-parents/tuf-parents.js, argument="{{{router}}}|{{{asus_token}}}|{{{panel_key}}}"
+
+[Rule]
+DOMAIN,tuf.surge,REJECT
