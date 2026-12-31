@@ -4,7 +4,7 @@ import { createHash, webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
 import { serve, model, host, panel, pageFor } from '../dev/fixtures.mjs';
-import { buildForm, routes } from '../src/router.mjs';
+import { buildForm, routes } from '../../shared/asus-parents/router.mjs';
 
 const src = new Script(readFileSync(new URL('../tuf-parents.js', import.meta.url), 'utf8'));
 const key = 'fixture-panel-1234';

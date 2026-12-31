@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildForm, parseRouter, commitChange, listClients, validate, normalizeMac, privateRouter } from '../src/router.mjs';
+import { buildForm, parseRouter, commitChange, listClients, validate, normalizeMac, privateRouter } from '../../shared/asus-parents/router.mjs';
 import { model, pageFor } from '../dev/fixtures.mjs';
 
 const fields = data => Object.fromEntries(new URLSearchParams(buildForm(data)));

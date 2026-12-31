@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSchedule, encodeSchedule } from '../src/schedule.mjs';
+import { parseSchedule, encodeSchedule } from '../../shared/asus-parents/schedule.mjs';
 
 const overnight = { active: true, days: 127, start: '22:30', end: '08:00' };
 

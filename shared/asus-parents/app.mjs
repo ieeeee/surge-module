@@ -11,11 +11,11 @@ async function request(action, data) {
   try {
     const options = { signal: controller.signal, cache: 'no-store', redirect: 'error', credentials: 'same-origin' };
     if (viaSurge) {
-      Object.assign(options, { credentials: 'omit', method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Tuf-Panel': panelKey }, body: JSON.stringify({ action, data, handle: sessionHandle }) });
+      Object.assign(options, { credentials: 'omit', method: 'POST', headers: { 'Content-Type': 'application/json', 'X-__HEADER__-Panel': panelKey }, body: JSON.stringify({ action, data, handle: sessionHandle }) });
     } else if (action === 'apply') {
       Object.assign(options, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: buildForm(data) });
     }
-    const res = await fetch(viaSurge ? '/tuf/api' : routes[action], options);
+    const res = await fetch(viaSurge ? '/__SLUG__/api' : routes[action], options);
     if (adminMode) {
       if (res.status === 403) throw Error('面板访问码不正确，请检查 panel_key。');
       const result = await res.json();

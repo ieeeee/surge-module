@@ -1,5 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import { privateRouter } from './src/router.mjs';
+import { privateRouter } from '../shared/asus-parents/router.mjs';
 import './build.mjs';
 
 const router = process.argv[2];

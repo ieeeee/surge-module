@@ -1,0 +1,8 @@
+:root{--blue:#087768;--base:#f1f7f5;--ink:#153b38;--sub:#51716d;--line:#deece8}
+.hero{background:radial-gradient(ellipse at 80% 150%,#219781,transparent 63%),linear-gradient(115deg,#103d37,#176b62)}
+.hero.paused{background:linear-gradient(115deg,#234945,#426c63)}
+.eyebrow,.hero p{color:#d4f6ee}
+.switch{background:#85a9a2}
+.icon.phone,.icon.tv,.presets [aria-pressed=true],.times [aria-pressed=true]{color:var(--blue);background:#e1f4ef}
+@media(hover:hover){.primary:hover{background:#065d51}}
+.hero.paused .eyebrow{color:#fff}

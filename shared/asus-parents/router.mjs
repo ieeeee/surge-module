@@ -1,4 +1,5 @@
 import { parseSchedule } from './schedule.mjs';
+import { PRODUCT_ID } from './model.mjs';
 
 export function privateRouter(host) {
   if (!/^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(host)) return false;
@@ -18,7 +19,7 @@ export function normalizeMac(input) {
 
 export function validate(model) {
   const { enabled, devices, product, firmware } = model;
-  if (product !== 'TUF-BE6500' || !/^\d+(?:\.\d+){2,4}$/.test(firmware)) throw Error('路由器型号或固件不匹配，已停止操作');
+  if (product !== PRODUCT_ID || !/^\d+(?:\.\d+){2,4}$/.test(firmware)) throw Error('路由器型号或固件不匹配，已停止操作');
   if (typeof enabled !== 'boolean' || !Array.isArray(devices)) throw Error('时间计划数据不完整');
   if (devices.length > 64) throw Error('最多添加 64 台设备');
   const seen = new Set();

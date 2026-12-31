@@ -30,8 +30,8 @@
     catch { return respond(400, '请检查管理员账号和密码的字符及编码。'); }
     if (account.secret === key) return respond(400, '面板访问码不能与路由器密码相同。');
   }
-  const root = ORIGIN + '/tuf/';
-  if (request.method === 'GET' && (url === 'http://tuf.surge/' || url === ORIGIN + '/tuf')) {
+  const root = ORIGIN + '/__SLUG__/';
+  if (request.method === 'GET' && (url === 'http://__SLUG__.surge/' || url === ORIGIN + '/__SLUG__')) {
     return respond(302, '', { Location: root });
   }
   if (!url.startsWith(root)) return $done({});
@@ -40,7 +40,7 @@
     return respond(200, html.replace('__AUTH__', admin ? 'admin' : token ? 'module' : 'browser'), { 'Content-Type': 'text/html; charset=utf-8' });
   }
   if (url !== root + 'api' || !(token || admin)) return respond(404, 'Not found');
-  if (request.method !== 'POST' || headers.origin !== ORIGIN || headers['x-tuf-panel'] !== key ||
+  if (request.method !== 'POST' || headers.origin !== ORIGIN || headers['x-__SLUG__-panel'] !== key ||
       !/^application\/json(?:;|$)/i.test(headers['content-type'] || '')) return respond(403, 'Forbidden');
   try {
     const { action, data, handle } = JSON.parse(request.body);

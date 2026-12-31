@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { panel, serve, host, shared, model } from '../dev/fixtures.mjs';
-import { buildForm } from '../src/router.mjs';
+import { buildForm } from '../../shared/asus-parents/router.mjs';
 
 const api = {
   args: shared, method: 'POST', url: panel + 'api',
