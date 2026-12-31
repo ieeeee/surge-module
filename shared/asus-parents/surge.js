@@ -58,7 +58,7 @@
     if (!/^[A-Za-z0-9_~.+/=\-]{8,512}$/.test(token)) return respond(400, '会话参数格式有误，请只填写 asus_token 的值');
     if (!['state', 'clients', 'apply'].includes(action)) return respond(400, '无效操作');
     const options = {
-      url: ORIGIN + routes[action], timeout: 10, policy: 'DIRECT',
+      url: ORIGIN + routes[action], timeout: 10,
       'auto-redirect': false, 'auto-cookie': false,
       headers: {
         Cookie: 'asus_token=' + token, Referer: ORIGIN + routes.state,

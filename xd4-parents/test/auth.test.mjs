@@ -91,7 +91,8 @@ test('XD4PRO 使用原生表单，正确编码特殊字符，锁定后不重复�
   assert.equal(login.headers.Referer, origin + '/Main_Login.asp');
   assert.equal(calls[2].headers.Cookie, 'asus_token=' + token);
   for (const r of calls) {
-    assert.equal(r.policy, 'DIRECT');
+    assert.equal(Object.hasOwn(r, 'policy'), false);
+    assert.equal(Object.hasOwn(r, 'policy-descriptor'), false);
     assert.equal(r['auto-redirect'], false);
     assert.equal(r['auto-cookie'], false);
   }

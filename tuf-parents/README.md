@@ -17,6 +17,12 @@ https://raw.githubusercontent.com/ieeeee/surge-module/main/tuf-parents/TUF-Paren
 
 入口会跳转到路由器的 `/tuf/` 路径，由 Surge 返回本地页面。浏览器必须把这两处 HTTP 请求交给 Surge。若短地址可打开但随后看到路由器的错误页，请检查局域网 IP 是否被设置为绕过代理。目前仅支持默认 HTTP 端口 80。
 
+## 通过 5G 访问
+
+从 1.1.1 起，管理员登录和令牌模式下的请求都由 Surge 分流。更新模块和脚本 `tuf-parents.js` 后重新打开面板。浏览器模式仍由浏览器向路由器发起请求。
+
+手机请使用规则模式，将路由器 IP 或家庭网段的 `IP-CIDR` 规则放在通用 `RULE-SET,LAN,DIRECT` 之前。选择能访问家庭网络的可信加密隧道。若仍有异常，在「最近请求」中查路由器 IP 的 `/ParentalControl.asp` 请求，核对匹配的规则和最终策略。请勿将 HTTP 管理流量交给公共代理。
+
 ## 日常操作
 
 - 顶部开关直接启用或停用整个时间计划，保留已有设备和时段。原页的「阻止所有设备」是独立开关，面板只显示提醒。

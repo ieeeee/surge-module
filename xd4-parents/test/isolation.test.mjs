@@ -63,7 +63,9 @@ for (const [panel, other] of [[xd4, tuf], [tuf, xd4]]) {
   const api = root + 'api';
 
   test(`${product} 的清单和脚本只接管自己的入口、面板及接口`, () => {
-    assert.ok(panel.manifest.includes(`/${panel.id}-parents/${panel.id}-parents.js`));
+    const version = panel.manifest.match(/^#!version=(.+)$/m)[1];
+    assert.ok(panel.manifest.includes(`/${panel.id}-parents/${panel.id}-parents.js?v=${version},`));
+    assert.doesNotMatch(panel.manifest, /,\s*DIRECT\b/i);
     for (const url of [entry, root, api]) assert.ok(pattern.test(url), url);
     const redirect = serve(panel, entry);
     assert.equal(redirect.response.status, 302);
@@ -86,6 +88,18 @@ for (const [panel, other] of [[xd4, tuf], [tuf, xd4]]) {
     const wrongHeader = serve(panel, api, { action: 'state' }, other.header);
     assert.equal(wrongHeader.response.status, 403);
     assert.deepEqual(wrongHeader.calls, []);
+  });
+
+  test(`${product} 的令牌请求按 Surge 分流，不接受调用方传入的策略`, () => {
+    const state = serve(panel, root).parseRouter(pageFor(fields(panel)));
+    for (const action of ['state', 'clients', 'apply']) {
+      const { calls } = serve(panel, api, {
+        action, data: state, policy: 'DIRECT', 'policy-descriptor': 'DIRECT'
+      });
+      assert.equal(calls.length, 1);
+      assert.equal(Object.hasOwn(calls[0], 'policy'), false);
+      assert.equal(Object.hasOwn(calls[0], 'policy-descriptor'), false);
+    }
   });
 
   test(`${product} 拒绝解析和提交 ${other.product}，仅替换型号也不能写入`, () => {

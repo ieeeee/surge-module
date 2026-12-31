@@ -113,7 +113,8 @@ test('V2 表单符合原生格式，临时会话只用于约定接口，锁定�
   assert.equal(requests.at(-1).options.body, buildForm(model));
   assert.equal(requests.filter(r => r.path === '/login_v2.cgi').length, 1);
   for (const { options } of requests) {
-    assert.equal(options.policy, 'DIRECT');
+    assert.equal(Object.hasOwn(options, 'policy'), false);
+    assert.equal(Object.hasOwn(options, 'policy-descriptor'), false);
     assert.equal(options['auto-redirect'], false);
     assert.equal(options['auto-cookie'], false);
     assert.ok(options.url.startsWith('http://' + host + '/'));

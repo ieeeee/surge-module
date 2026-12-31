@@ -202,7 +202,7 @@ function routerRequest(origin, path, { token, body, json, login } = {}) {
     Referer: origin + (login ? '/Main_Login.asp' : routes.state)
   };
   const options = {
-    url: origin + path, headers, timeout: 6, policy: 'DIRECT',
+    url: origin + path, headers, timeout: 6,
     'auto-redirect': false, 'auto-cookie': false, 'full-header-mode': true
   };
   if (token) headers.Cookie = 'asus_token=' + token;
@@ -213,7 +213,7 @@ function routerRequest(origin, path, { token, body, json, login } = {}) {
   }
   return new Promise((resolve, reject) => {
     $httpClient[body === undefined ? 'get' : 'post'](options, (err, res, text) => {
-      if (err || !res) return reject(new PanelError(502, '路由器无响应，请检查局域网连接。'));
+      if (err || !res) return reject(new PanelError(502, '路由器无响应，请检查网络和 Surge 分流规则。'));
       resolve({ status: Number(res.status), headers: res.headers, text: text || '' });
     });
   });
@@ -342,7 +342,7 @@ async function adminRequest({ origin, router, account, action, handle, form }) {
     if (!/^[A-Za-z0-9_~.+/=\-]{8,512}$/.test(token)) return respond(400, '会话参数格式有误，请只填写 asus_token 的值');
     if (!['state', 'clients', 'apply'].includes(action)) return respond(400, '无效操作');
     const options = {
-      url: ORIGIN + routes[action], timeout: 10, policy: 'DIRECT',
+      url: ORIGIN + routes[action], timeout: 10,
       'auto-redirect': false, 'auto-cookie': false,
       headers: {
         Cookie: 'asus_token=' + token, Referer: ORIGIN + routes.state,

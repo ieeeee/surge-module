@@ -55,7 +55,7 @@ function routerRequest(origin, path, { token, body, json, login } = {}) {
     Referer: origin + (login ? '/Main_Login.asp' : routes.state)
   };
   const options = {
-    url: origin + path, headers, timeout: 6, policy: 'DIRECT',
+    url: origin + path, headers, timeout: 6,
     'auto-redirect': false, 'auto-cookie': false, 'full-header-mode': true
   };
   if (token) headers.Cookie = 'asus_token=' + token;
@@ -66,7 +66,7 @@ function routerRequest(origin, path, { token, body, json, login } = {}) {
   }
   return new Promise((resolve, reject) => {
     $httpClient[body === undefined ? 'get' : 'post'](options, (err, res, text) => {
-      if (err || !res) return reject(new PanelError(502, '路由器无响应，请检查局域网连接。'));
+      if (err || !res) return reject(new PanelError(502, '路由器无响应，请检查网络和 Surge 分流规则。'));
       resolve({ status: Number(res.status), headers: res.headers, text: text || '' });
     });
   });

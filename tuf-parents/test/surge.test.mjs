@@ -42,7 +42,8 @@ test('仅代发固定读取与经过校验的表单，不跟随跳转', () => {
   assert.equal(sent.url, 'http://' + host + '/ParentalControl.asp');
   assert.equal(sent['auto-redirect'], false);
   assert.equal(sent['auto-cookie'], false);
-  assert.equal(sent.policy, 'DIRECT');
+  assert.equal(Object.hasOwn(sent, 'policy'), false);
+  assert.equal(Object.hasOwn(sent, 'policy-descriptor'), false);
   assert.equal(sent.headers.Cookie, 'asus_token=' + shared.split('|')[1]);
   const submit = data => serve({ ...api, body: JSON.stringify({ action: 'apply', data }) });
   const apply = submit({ ...model, action_script: 'invalid' });
@@ -53,7 +54,7 @@ test('仅代发固定读取与经过校验的表单，不跟随跳转', () => {
 
 test('发布版指向模块自有脚本且能匹配两个 HTTP 入口', () => {
   const file = readFileSync(new URL('../TUF-Parents.sgmodule', import.meta.url), 'utf8');
-  assert.ok(file.includes('script-path=https://raw.githubusercontent.com/ieeeee/surge-module/main/tuf-parents/tuf-parents.js,'));
+  assert.ok(file.includes('script-path=https://raw.githubusercontent.com/ieeeee/surge-module/main/tuf-parents/tuf-parents.js?v='));
   const pattern = new RegExp(file.replaceAll('{{{router}}}',host).match(/pattern=([^,]+)/)[1]);
   assert.ok(pattern.test(panel) && pattern.test('http://tuf.surge/') && pattern.test(panel+'api'));
   assert.ok(!pattern.test('http://' + host + '/ParentalControl.asp'));
